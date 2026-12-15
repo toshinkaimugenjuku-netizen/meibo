@@ -121,6 +121,27 @@ dl.info dd.memo { white-space: pre-wrap; }
 .padd input, .padd select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .padd input[type=text] { flex: 1; min-width: 160px; }
 .phint { color: var(--sub); font-size: 12px; margin-top: 4px; }
+details.phist > summary { font-size: 15px; font-weight: bold; color: var(--sub); cursor: pointer; padding: 6px 0; }
+.beltwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.belt { border-collapse: collapse; width: 100%; min-width: 600px; table-layout: fixed; }
+table.belt th, table.belt td { border: 1px solid #555; text-align: center; padding: 6px 2px; }
+table.belt th { font-size: 14px; white-space: nowrap; }
+table.belt th.cur { box-shadow: inset 0 0 0 3px #e53935; }
+table.belt td { font-size: 13px; line-height: 1.25; height: 44px; cursor: pointer; background: #fff; font-variant-numeric: tabular-nums; }
+table.belt td .y { display: block; font-size: 11px; color: var(--sub); }
+table.belt td.empty { color: #b8bec4; font-size: 18px; }
+table.belt td:hover { background: #f2f6fb; }
+table.belt td.sel { background: #fff6d6; box-shadow: inset 0 0 0 2px var(--main); }
+.beltname { display: inline-block; padding: 1px 8px; border-radius: 6px; }
+.examnote { margin-top: 8px; font-size: 15px; color: var(--sub); }
+.examnote.ok { color: #1b7a35; font-weight: bold; }
+details.exam { background: #fff; border: 1px solid #b9dcc1; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+details.exam summary { cursor: pointer; font-size: 15px; }
+details.exam summary b { color: #1b7a35; }
+.examlist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.examlist .ex { color: var(--sub); font-weight: normal; font-size: 13px; }
+.ptable.award .ev { display: block; color: var(--sub); font-size: 13px; }
+.ptable.award td.res { font-weight: bold; white-space: nowrap; }
 
 /* 登録・直す */
 .form { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; max-width: 720px; }
@@ -310,6 +331,7 @@ table.led td.desc small { color: var(--sub); display: block; }
 
 <!-- 一覧・探す -->
 <div id="vList" class="wrap hidden">
+  <div id="examBox"></div>
   <div class="searchbox">
     <input id="q" type="search" placeholder="🔍 探す（名前・ふりがな・番号・住所・電話）" enterkeyhint="search" oninput="onSearch()">
   </div>
@@ -508,8 +530,8 @@ var dirty = false;
 var gradeTab = 'all';
 
 // ===== サーバーを呼ぶ =====
-var READ_FNS = { hello: 1, listMembers: 1, listPromos: 1, listReceipts: 1, listLedger: 1 };
-var promos = [];
+var READ_FNS = { hello: 1, listMembers: 1, listPromos: 1, listReceipts: 1, listLedger: 1, listAwards: 1 };
+var promos = [], awards = [];
 var statusTab = '在籍';
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
@@ -713,11 +735,12 @@ function findMember(id) { return members.filter(function (m) { return m.id === i
 // 名簿・昇級昇段・入金・出納帳をまとめて読み直す
 var receipts = [], ledger = [];
 function loadAll() {
-  return Promise.all([call('listMembers'), call('listPromos'), call('listReceipts'), call('listLedger')]).then(function (r) {
+  return Promise.all([call('listMembers'), call('listPromos'), call('listReceipts'), call('listLedger'), call('listAwards')]).then(function (r) {
     setMembers(r[0]);
     promos = r[1] || [];
     receipts = r[2] || [];
     ledger = r[3] || [];
+    awards = r[4] || [];
   });
 }
 function rerender() {
@@ -843,6 +866,7 @@ function statusBadge(m) {
   return m.status && m.status !== '在籍' ? ' <span class="stbadge ' + (m.status === '退会' ? 'out' : 'rest') + '">' + esc(m.status) + '</span>' : '';
 }
 function renderList() {
+  renderExamBox();
   var ws = words();
   var list = filtered();
   $('count').textContent = list.length + '人' + (list.length !== members.length ? '（全部で' + members.length + '人）' : '');
@@ -903,7 +927,8 @@ function printList() {
 function openView(m, keepScroll) {
   if (!m || !confirmLeave()) return;
   viewing = m; editing = null;
-  var row = function (k, v) { return '<dt>' + k + '</dt><dd>' + (v || '<span style="color:var(--sub)">—</span>') + '</dd>'; };
+  beltSel = -1; awardEditing = '';
+  var row =function (k, v) { return '<dt>' + k + '</dt><dd>' + (v || '<span style="color:var(--sub)">—</span>') + '</dd>'; };
   var telLink = m.tel ? '<a href="tel:' + esc(m.tel.replace(/[^\d+]/g, '')) + '">📞 ' + esc(m.tel) + '</a>' : '';
   var mapLink = m.address ? esc(m.address) + '　<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.address) + '" target="_blank" rel="noopener">🗺 地図</a>' : '';
   var years = yearsSince(m.joinDate, m.status === '退会' && m.leaveDate ? m.leaveDate : '');
@@ -923,6 +948,8 @@ function openView(m, keepScroll) {
       row('電話番号', telLink) +
       (m.memo ? '<dt>メモ</dt><dd class="memo">' + esc(m.memo) + '</dd>' : '') +
     '</dl>' +
+    beltSection(m) +
+    awardSection(m) +
     moneySection(m) +
     promoSection(m) +
     '<div class="view-note">登録：' + esc(String(m.createdAt || '').replace(/:\d{2}$/, '')) +
@@ -944,9 +971,190 @@ function promosOf(m) {
     .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1); });
 }
 function nextRank(r) { var i = rankIndex(r); return info.ranks[i + 1] || r || info.ranks[0] || ''; }
+
+// ===== 級・段の表（10級〜参段）と受験できる時期 =====
+// [級・段, 表に出す名前, 色, 文字の色]
+var BELT = [
+  ['10級', '10級', '#f6d21c', '#222'], ['9級', '9級', '#f6d21c', '#222'], ['8級', '8級', '#f6d21c', '#222'],
+  ['7級', '7級', '#f28a1a', '#222'], ['6級', '6級', '#f28a1a', '#222'],
+  ['5級', '5級', '#1f6fd1', '#fff'], ['4級', '4級', '#1f6fd1', '#fff'],
+  ['3級', '3級', '#2e9a4b', '#fff'], ['2級', '2級', '#7d3fb5', '#fff'], ['1級', '1級', '#7a4a24', '#fff'],
+  ['初段', '初段', '#111', '#fff'], ['二段', '二段', '#111', '#fff'], ['三段', '参段', '#111', '#fff']
+];
+var EXAM_MONTHS = 3;   // 級は合格した日から3か月たつと次の級を受験できる
+// 級・段の書き方のちがいをそろえる（全角数字・弐段・参段など）
+function rankKey(r) {
+  return String(r || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+    .replace(/\s/g, '').replace(/^壱段$/, '初段').replace(/^一段$/, '初段').replace(/^弐/, '二').replace(/^参/, '三');
+}
+// その級・段に合格した日（記録がいくつかあれば新しいほう）
+function passRecord(m, rank) {
+  var k = rankKey(rank);
+  return promosOf(m).filter(function (p) { return rankKey(p.rank) === k; })[0] || null;
+}
+function addMonths(s, n) {
+  var d = parseDate(s); if (!d) return '';
+  var y = d.getFullYear(), mo = d.getMonth() + n, day = d.getDate();
+  var last = new Date(y, mo + 1, 0).getDate();
+  var x = new Date(y, mo, Math.min(day, last));
+  return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
+}
+function dateJa(s) { var d = parseDate(s); return d ? d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日' : ''; }
+// 次の級を受験できる時期（10級〜2級の人だけ。今の級の合格日の記録がないときは出さない）
+function examInfo(m) {
+  var k = rankKey(m.rank), i = -1;
+  BELT.forEach(function (b, j) { if (b[0] === k) i = j; });
+  if (i < 0 || i >= 9) return null;   // 1級から先（初段）は別の決まりなので出さない
+  var p = passRecord(m, m.rank);
+  if (!p) return null;
+  var from = addMonths(p.date, EXAM_MONTHS);
+  return { now: m.rank, next: BELT[i + 1][1], passed: p.date, from: from, ok: todayStr() >= from };
+}
+// 一覧のいちばん上：今、次の級を受験できる人
+function renderExamBox() {
+  var list = members.filter(function (m) { return m.status === '在籍'; }).map(function (m) { return { m: m, e: examInfo(m) }; })
+    .filter(function (x) { return x.e && x.e.ok; })
+    .sort(function (a, b) { return a.e.from < b.e.from ? -1 : a.e.from > b.e.from ? 1 : 0; });
+  if (!list.length) { $('examBox').innerHTML = ''; return; }
+  $('examBox').innerHTML = '<details class="exam"' + (list.length <= 12 ? ' open' : '') + '><summary>🥋 次の級を受験できる人 <b>' + list.length + '人</b></summary><div class="examlist">' +
+    list.map(function (x) {
+      return '<button class="btn small" onclick="openView(findMember(\'' + esc(x.m.id) + '\'))">' + esc(x.m.name) +
+        ' <span class="ex">' + esc(x.e.now) + '→' + esc(x.e.next) + '</span></button>';
+    }).join('') + '</div><div class="phint">今の級に合格した日から' + EXAM_MONTHS + 'か月たった人です（会員のページの「級・段の表」に合格日が入っている人だけ）。次の級に合格したら、表に日付を入れると消えます。</div></details>';
+}
+
+var beltSel = -1;   // 表で選んでいる列
+function beltSection(m) {
+  var cur = rankKey(m.rank);
+  var head = BELT.map(function (b) {
+    return '<th style="background:' + b[2] + ';color:' + b[3] + '"' + (b[0] === cur ? ' class="cur"' : '') + '>' + esc(b[1]) + '</th>';
+  }).join('');
+  var cells = BELT.map(function (b, i) {
+    var p = passRecord(m, b[0]), d = p && parseDate(p.date);
+    return '<td class="' + (p ? 'has' : 'empty') + (i === beltSel ? ' sel' : '') + '" onclick="beltTap(' + i + ')">' +
+      (d ? '<span class="y">' + d.getFullYear() + '</span>' + (d.getMonth() + 1) + '/' + d.getDate() : '＋') + '</td>';
+  }).join('');
+  var e = examInfo(m), note = '';
+  if (e) note = '<div class="examnote' + (e.ok ? ' ok' : '') + '">' + (e.ok ? '✅ 次の ' + esc(e.next) + ' を受験できます（' + esc(dateJa(e.from)) + 'から）' :
+    '次の ' + esc(e.next) + ' は ' + esc(dateJa(e.from)) + ' から受験できます') + '</div>';
+  return '<div class="promo"><h2>🥋 級・段の表</h2>' +
+    '<div class="beltwrap"><table class="belt"><tr>' + head + '</tr><tr>' + cells + '</tr></table></div>' +
+    '<div id="beltEdit"></div>' + note +
+    '<div class="phint">日付のます目を押すと、合格した日を入れられます（入れた日付は次の人のときも最初に出ます）。</div></div>';
+}
+function lastPassDate() { return store('meibo_lastpass') || todayStr(); }
+function beltTap(i) {
+  var m = viewing; if (!m) return;
+  beltSel = beltSel === i ? -1 : i;
+  Array.prototype.forEach.call(document.querySelectorAll('table.belt td'), function (td, j) { td.classList.toggle('sel', j === beltSel); });
+  if (beltSel < 0) { $('beltEdit').innerHTML = ''; return; }
+  var b = BELT[i], p = passRecord(m, b[0]);
+  $('beltEdit').innerHTML = '<div class="padd">' +
+    '<b><span class="beltname" style="background:' + b[2] + ';color:' + b[3] + '">' + esc(b[1]) + '</span> の合格日</b>' +
+    '<input type="date" id="bDate" value="' + esc(p ? p.date : lastPassDate()) + '">' +
+    (p ? '<button class="btn primary small" onclick="beltSave()">日付を直す</button><button class="btn danger small" onclick="deletePromo(\'' + esc(p.id) + '\')">消す</button>' :
+      '<span>認可料 <input type="text" id="bFee" inputmode="numeric" maxlength="8" style="width:80px" placeholder="なし"> 円</span>' +
+      '<button class="btn primary small" onclick="beltSave()">記録する</button>') +
+    '<button class="btn small" onclick="beltTap(' + i + ')">やめる</button></div>';
+}
+function beltSave() {
+  var m = viewing; if (!m || beltSel < 0) return;
+  var b = BELT[beltSel], p = passRecord(m, b[0]), date = $('bDate').value;
+  if (!date) { alert('合格した日を入れてください。'); return; }
+  if (date > todayStr() && !confirm('今日より後の日付です。このまま入れますか？')) return;
+  var fee = $('bFee') ? $('bFee').value.trim() : '', amt = fee ? toAmount(fee) : 0;
+  if (fee && !amt) { alert('認可料は数字で入れてください（受け取っていなければ空のまま）。'); $('bFee').focus(); return; }
+  // 設定の級・段の名前に合わせる（「三段」など）
+  var rank = info.ranks.filter(function (r) { return rankKey(r) === b[0]; })[0] || b[0];
+  store('meibo_lastpass', date);
+  busy(true);
+  var job = p ? call('updatePromo', { id: p.id, date: date }) : call('addPromo', { memberId: m.id, date: date, rank: rank, memo: '' }).then(function (res) {
+    return amt ? call('addReceipts', [{ memberId: m.id, date: date, kind: '認可料', item: rank, amount: amt, memo: '' }]).then(function () { return res; }) : res;
+  });
+  job.then(function (res) {
+    return loadAll().then(function () {
+      busy(false);
+      beltSel = -1;
+      openView(findMember(m.id), true);
+      toast(b[1] + ' の合格日を' + (p ? '直しました' : '入れました') + (res && res.rankChanged ? '（級位・段位も ' + rank + ' にしました）' : '') + (amt ? '・認可料 ' + amt.toLocaleString() + '円' : ''));
+    });
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== 入賞の記録 =====
+var AWARD_EVENTS = ['形の部', '組手の部'];
+var AWARD_RESULTS = ['優勝', '準優勝', '第3位', 'ベスト8', '敢闘賞'];
+var awardEditing = '';   // 直している記録のID
+function awardsOf(m) {
+  return awards.filter(function (a) { return a.memberId === m.id; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1); });
+}
+function uniq(list) { var seen = {}; return list.filter(function (s) { if (!s || seen[s]) return false; seen[s] = 1; return true; }); }
+function opts(list) { return list.map(function (s) { return '<option value="' + esc(s) + '">'; }).join(''); }
+function awardSection(m) {
+  var list = awardsOf(m);
+  var recent = awards.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var last = {};
+  try { last = JSON.parse(store('meibo_lastaward') || '{}') || {}; } catch (e) {}
+  return '<div class="promo"><h2>🏆 入賞の記録</h2>' +
+    (list.length ? '<table class="ptable award"><tbody>' + list.map(function (a) {
+      return '<tr><td class="pd">' + esc(birthShort(a.date)) + '</td><td><b>' + esc(a.contest) + '</b>' + (a.event ? '<span class="ev">' + esc(a.event) + '</span>' : '') + '</td>' +
+        '<td class="res">' + esc(a.result) + '</td>' +
+        '<td class="px"><button class="linkbtn" onclick="editAward(\'' + esc(a.id) + '\')">直す</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="pnone">まだ記録はありません。</div>') +
+    '<div class="padd" id="awardForm"><b id="aTitle">＋ 入賞を記録</b>' +
+      '<input type="date" id="aDate" value="' + esc(last.date || todayStr()) + '">' +
+      '<input type="text" id="aContest" list="dlContest" maxlength="100" placeholder="大会名" value="' + esc(last.contest || '') + '">' +
+      '<input type="text" id="aEvent" list="dlEvent" maxlength="60" placeholder="種目（〇〇の部）" style="flex:0 1 170px;min-width:130px">' +
+      '<input type="text" id="aResult" list="dlResult" maxlength="40" placeholder="結果" style="flex:0 1 110px;min-width:90px">' +
+      '<button class="btn primary small" id="aSave" onclick="saveAward()">記録する</button>' +
+      '<button class="btn danger small hidden" id="aDel" onclick="deleteAward()">消す</button>' +
+      '<button class="btn small hidden" id="aCancel" onclick="cancelAward()">やめる</button></div>' +
+    '<datalist id="dlContest">' + opts(uniq(recent.map(function (a) { return a.contest; }))) + '</datalist>' +
+    '<datalist id="dlEvent">' + opts(uniq(AWARD_EVENTS.concat(recent.map(function (a) { return a.event; })))) + '</datalist>' +
+    '<datalist id="dlResult">' + opts(uniq(AWARD_RESULTS.concat(recent.map(function (a) { return a.result; })))) + '</datalist>' +
+    '<div class="phint">大会名・種目・結果は、前に入れたものが候補に出ます。日付と大会名は、前に入れたものが最初から入っています。</div></div>';
+}
+function editAward(id) {
+  var a = awards.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+  awardEditing = id;
+  $('aTitle').textContent = '✏ 入賞の記録を直す';
+  $('aDate').value = a.date; $('aContest').value = a.contest; $('aEvent').value = a.event; $('aResult').value = a.result;
+  $('aSave').textContent = '保存する';
+  $('aDel').classList.remove('hidden'); $('aCancel').classList.remove('hidden');
+  $('awardForm').scrollIntoView({ block: 'center' });
+}
+function cancelAward() { awardEditing = ''; openView(findMember(viewing.id), true); }
+function saveAward() {
+  var m = viewing; if (!m) return;
+  var v = { id: awardEditing, memberId: m.id, date: $('aDate').value, contest: $('aContest').value.trim(), event: $('aEvent').value.trim(), result: $('aResult').value.trim() };
+  if (!v.date) { alert('日付を入れてください。'); $('aDate').focus(); return; }
+  if (!v.contest) { alert('大会名を入れてください。'); $('aContest').focus(); return; }
+  if (!v.result) { alert('結果を入れてください（例：優勝、第3位）。'); $('aResult').focus(); return; }
+  if (!awardEditing) store('meibo_lastaward', JSON.stringify({ date: v.date, contest: v.contest }));
+  busy(true);
+  call('saveAward', v).then(loadAll).then(function () {
+    busy(false);
+    var was = awardEditing; awardEditing = '';
+    openView(findMember(m.id), true);
+    toast(was ? '保存しました' : '入賞を記録しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function deleteAward() {
+  var a = awards.filter(function (x) { return x.id === awardEditing; })[0];
+  if (!a || !confirm(birthShort(a.date) + '「' + a.contest + '」' + a.result + ' の記録を消します。よろしいですか？')) return;
+  var mid = viewing.id;
+  busy(true);
+  call('deleteAward', a.id).then(loadAll).then(function () {
+    busy(false); awardEditing = '';
+    openView(findMember(mid), true);
+    toast('記録を消しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
 function promoSection(m) {
   var list = promosOf(m);
-  return '<div class="promo"><h2>🏅 昇級・昇段の記録</h2>' +
+  return '<details class="promo phist"><summary>🏅 昇級・昇段の記録（メモ付きの一覧・表にない級段の記録）</summary>' +
     (list.length ? '<table class="ptable"><tbody>' + list.map(function (p) {
       return '<tr><td class="pd">' + esc(birthShort(p.date)) + '</td><td>' + rankBadge(p.rank) + '</td><td class="pm">' + esc(p.memo) + '</td>' +
         '<td class="px"><button class="linkbtn" title="この記録を消す" onclick="deletePromo(\'' + esc(p.id) + '\')">消す</button></td></tr>';
@@ -957,7 +1165,7 @@ function promoSection(m) {
       '<input type="text" id="pMemo" maxlength="200" placeholder="メモ（審査会の名前など）">' +
       '<span>認可料 <input type="text" id="pFee" inputmode="numeric" maxlength="8" style="width:90px" placeholder="なし"> 円</span>' +
       '<button class="btn primary small" onclick="addPromo()">記録する</button></div>' +
-    '<div class="phint">いちばん新しい日付の記録を入れると、上の「級位・段位」もその級・段に変わります。認可料を入れると、お金の記録にも入ります（出納帳の収入にも出ます）。</div></div>';
+    '<div class="phint">いちばん新しい日付の記録を入れると、上の「級位・段位」もその級・段に変わります。認可料を入れると、お金の記録にも入ります（出納帳の収入にも出ます）。</div></details>';
 }
 function addPromo() {
   var m = viewing; if (!m) return;
@@ -1696,7 +1904,7 @@ function deleteCurrent() {
 }
 
 // ===== 見本モード（この端末の中だけ） =====
-var DEMO_STORE = 'meibo_demo_db3';
+var DEMO_STORE = 'meibo_demo_db4';
 var DEMO_RANKS = ['無級', '10級', '9級', '8級', '7級', '6級', '5級', '4級', '3級', '2級', '1級', '初段', '二段', '三段', '四段', '五段', '六段', '七段', '八段', '九段', '十段'];
 function demoDb() {
   var db = null;
@@ -1712,11 +1920,17 @@ function demoDb() {
   db = {
     info: { club: '総合武道兜心会 浜松無限塾（見本）', ranks: DEMO_RANKS, defaultFee: 5000, kinds: ['教費', '入会金', '認可料', '用品', 'その他'],
       items: ['道着', '帯', 'ゼッケン', '拳サポーター', 'すねサポーター', 'ヘッドギア', 'ファウルカップ', 'マウスピース'],
-      incomeCats: ['前年度からの繰越', '大会参加費', '寄付・協賛', '雑収入'],
-      expenseCats: ['会場費', '用品の仕入れ', '認可料の納付', '大会・審査会', '消耗品', '通信・印刷', '交通費', '雑費'] },
+      incomeCats: ['前年度からの繰越', '教費', '月間登録料', '認可料', '大会参加費', '寄付・協賛', '私用借入', '雑収入'],
+      expenseCats: ['会場費', '教室使用料', '月間登録料', '用品の仕入れ', '認可料の納付', '大会・審査会', '消耗品', '通信・印刷', '交通費', '私用返済', '雑費'] },
     promos: [
       pr(1, 'M2', (y - 2) + '-07-20', '3級', '夏の審査会'), pr(2, 'M2', (y - 1) + '-01-25', '2級', '冬の審査会'), pr(3, 'M2', (y - 1) + '-07-19', '1級', '夏の審査会'),
-      pr(4, 'M5', (y - 1) + '-12-14', '初段', '昇段審査')
+      pr(4, 'M5', (y - 1) + '-12-14', '初段', '昇段審査'),
+      pr(5, 'M3', addMonths(todayStr(), -12), '9級', ''), pr(6, 'M3', addMonths(todayStr(), -8), '8級', ''), pr(7, 'M3', addMonths(todayStr(), -4), '7級', ''),
+      pr(8, 'M4', addMonths(todayStr(), -5), '9級', ''), pr(9, 'M4', addMonths(todayStr(), -1), '8級', '')
+    ],
+    awards: [
+      { id: 'A1', memberId: 'M2', no: '2', name: '鈴木 花子', date: (y - 1) + '-06-08', contest: '浜松市空手道選手権大会', event: '小学6年女子 形の部', result: '優勝', createdAt: '2026/12/07 10:00:00', updatedAt: '' },
+      { id: 'A2', memberId: 'M2', no: '2', name: '鈴木 花子', date: (y - 1) + '-11-16', contest: '静岡県空手道大会', event: '小学6年女子 組手の部', result: '第3位', createdAt: '2026/12/07 10:00:01', updatedAt: '' }
     ],
     members: [
       mk('1', '山田 太郎', 'やまだ たろう', '1975-05-12', '五段', '090-1111-2222', '静岡県浜松市中央区○○町1-2-3'),
@@ -1790,6 +2004,31 @@ var demoApi = {
     demoSave(db); return { promo: rec, rankChanged: changed };
   },
   deletePromo: function (id) { var db = demoDb(); db.promos = db.promos.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  updatePromo: function (v) {
+    var db = demoDb();
+    var p = db.promos.filter(function (x) { return x.id === v.id; })[0];
+    if (!p) throw new Error('この記録は、もうありません。');
+    p.date = v.date;
+    var m = db.members.filter(function (x) { return x.id === p.memberId; })[0];
+    var newest = db.promos.filter(function (x) { return x.memberId === p.memberId && x.id !== p.id; }).every(function (x) { return x.date <= v.date; });
+    var changed = !!(m && newest && m.rank !== p.rank);
+    if (changed) { m.rank = p.rank; m.updatedAt = demoNow(); }
+    demoSave(db); return { rankChanged: changed };
+  },
+  listAwards: function () { return demoDb().awards || []; },
+  saveAward: function (v) {
+    var db = demoDb(); db.awards = db.awards || [];
+    if (v.id) {
+      var a = db.awards.filter(function (x) { return x.id === v.id; })[0];
+      if (!a) throw new Error('この記録は、もうありません。');
+      ['date', 'contest', 'event', 'result'].forEach(function (k) { a[k] = v[k]; }); a.updatedAt = demoNow();
+      demoSave(db); return a;
+    }
+    var m = db.members.filter(function (x) { return x.id === v.memberId; })[0];
+    var rec = { id: 'A' + Date.now(), memberId: v.memberId, no: m.no, name: m.name, date: v.date, contest: v.contest, event: v.event, result: v.result, createdAt: demoNow(), updatedAt: demoNow() };
+    db.awards.push(rec); demoSave(db); return rec;
+  },
+  deleteAward: function (id) { var db = demoDb(); db.awards = (db.awards || []).filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
   listReceipts: function () { return demoDb().receipts; },
   addReceipts: function (list) {
     var db = demoDb(), now = demoNow();
