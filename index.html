@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>会員名簿</title>
+<style>
+:root {
+  --bg: #f3f4f1;
+  --card: #ffffff;
+  --ink: #23292f;
+  --sub: #646e76;
+  --line: #d8ddd8;
+  --main: #1f4e79;
+  --main-dark: #163a5a;
+  --soft: #e6eef6;
+  --danger: #b4443a;
+  --dan: #1d1d1d;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 16px; line-height: 1.6;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.topbar .title { font-weight: bold; font-size: 18px; cursor: pointer; white-space: nowrap; }
+.topbar .club { color: var(--sub); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .spacer { flex: 1; }
+.demo-band { background: #fff3c4; color: #6b5300; text-align: center; font-size: 14px; padding: 4px 16px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 120px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: bold; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: #eef1f4; }
+.btn.primary { background: var(--main); border-color: var(--main); color: #fff; }
+.btn.primary:hover { background: var(--main-dark); }
+.btn.danger { color: var(--danger); border-color: #e3b9b4; }
+.btn.small { padding: 5px 10px; font-size: 14px; }
+.linkbtn { background: none; border: none; color: var(--sub); text-decoration: underline; padding: 4px; }
+
+/* ログイン */
+.login { max-width: 420px; margin: 60px auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
+.login h1 { margin: 0 0 6px; font-size: 22px; }
+.login p { color: var(--sub); margin: 0 0 18px; font-size: 15px; }
+.login input[type=password] { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 18px; }
+.login label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 18px; font-size: 15px; }
+.login .btn { width: 100%; padding: 12px; font-size: 17px; }
+.err { color: var(--danger); font-weight: bold; margin-top: 10px; }
+
+/* 一覧 */
+.searchbox { display: flex; gap: 8px; margin-bottom: 10px; }
+.searchbox input { flex: 1; min-width: 0; padding: 12px 14px; border: 2px solid var(--main); border-radius: 10px; font-size: 17px; background: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 14px; font-size: 14px; }
+.chip.on { background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+.chip .n { opacity: .7; margin-left: 4px; font-size: 12px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.tools select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 15px; }
+.tools .spacer { flex: 1; }
+.result-count { color: var(--sub); font-size: 14px; }
+mark { background: #ffe58a; color: inherit; padding: 0 1px; border-radius: 2px; }
+.empty { text-align: center; color: var(--sub); padding: 36px 10px; background: var(--card); border-radius: 12px; border: 1px dashed var(--line); }
+
+table.list { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+table.list th { background: #eef1ee; text-align: left; font-size: 13px; color: var(--sub); padding: 8px 10px; white-space: nowrap; border-bottom: 1px solid var(--line); }
+table.list td { padding: 9px 10px; border-bottom: 1px solid #eceeec; vertical-align: top; font-size: 15px; }
+table.list tr.row { cursor: pointer; }
+table.list tr.row:hover td { background: #f6f9fc; }
+table.list td.no { font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.list td.nm b { font-size: 16px; }
+table.list td.nm .kn { display: block; color: var(--sub); font-size: 12px; }
+table.list td.num { white-space: nowrap; }
+table.list td.addr { font-size: 14px; }
+.rank { display: inline-block; border-radius: 6px; padding: 0 8px; font-weight: bold; font-size: 14px; white-space: nowrap; background: #eef1ee; color: var(--ink); }
+.rank.dan { background: var(--dan); color: #fff; }
+.rank.none { background: transparent; color: var(--sub); font-weight: normal; }
+.grade { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 13px; background: var(--soft); color: var(--main-dark); font-weight: bold; white-space: nowrap; }
+
+/* スマホのとき：表をカードにする */
+.cards { display: none; }
+.mcard { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.mcard .l1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mcard .l1 .no { color: var(--sub); font-weight: bold; font-size: 14px; }
+.mcard .l1 .nm { font-size: 17px; font-weight: bold; }
+.mcard .l2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 14px; color: var(--sub); }
+
+/* 見る */
+.view-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.view-head .spacer { flex: 1; }
+.paper { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; max-width: 720px; }
+.paper .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+.paper .big .no { color: var(--sub); font-weight: bold; }
+.paper .big h1 { margin: 0; font-size: 26px; }
+.paper .big .kn { color: var(--sub); }
+dl.info { display: grid; grid-template-columns: 120px 1fr; gap: 0; margin: 0; }
+dl.info dt { color: var(--sub); font-size: 14px; padding: 8px 0; border-bottom: 1px solid #eef0ee; }
+dl.info dd { margin: 0; padding: 8px 0; border-bottom: 1px solid #eef0ee; word-break: break-word; }
+dl.info dd a { color: var(--main); }
+dl.info dd.memo { white-space: pre-wrap; }
+.view-note { color: var(--sub); font-size: 13px; margin-top: 10px; }
+.stbadge { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 12px; font-weight: bold; margin-left: 4px; vertical-align: middle; }
+.stbadge.rest { background: #fff1cc; color: #8a6200; }
+.stbadge.out { background: #e9ecef; color: #6c757d; }
+.promo { margin-top: 22px; }
+.promo h2 { font-size: 17px; margin: 0 0 8px; border-bottom: 2px solid var(--line); padding-bottom: 4px; }
+.ptable { width: 100%; border-collapse: collapse; }
+.ptable td { padding: 6px 4px; border-bottom: 1px solid #eef0ee; font-size: 15px; vertical-align: middle; }
+.ptable td.pd { white-space: nowrap; width: 100px; }
+.ptable td.pm { color: var(--sub); font-size: 14px; }
+.ptable td.px { text-align: right; width: 50px; }
+.pnone { color: var(--sub); font-size: 14px; padding: 4px 0; }
+.padd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f6f8f6; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.padd input, .padd select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.padd input[type=text] { flex: 1; min-width: 160px; }
+.phint { color: var(--sub); font-size: 12px; margin-top: 4px; }
+
+/* 登録・直す */
+.form { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; max-width: 720px; }
+.form h2 { margin: 0 0 12px; font-size: 20px; }
+.field { margin-bottom: 14px; }
+.field > label { display: block; font-weight: bold; margin-bottom: 4px; }
+.field .req { color: var(--danger); font-size: 12px; margin-left: 4px; }
+.field .hint { color: var(--sub); font-size: 13px; margin-top: 2px; }
+.field input[type=text], .field input[type=tel], .field input[type=date], .field select, .field textarea { padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.field input.wide, .field textarea { width: 100%; }
+.field textarea { min-height: 90px; resize: vertical; }
+.row2 { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.row2 .field { flex: 1; min-width: 200px; }
+.auto { display: inline-flex; gap: 8px; align-items: center; margin-left: 8px; font-size: 15px; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(255,255,255,.97); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+.savebar .btn.primary { padding: 10px 30px; font-size: 17px; }
+
+.toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 50; background: #23292f; color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: bold; box-shadow: 0 4px 16px rgba(0,0,0,.2); max-width: 90vw; text-align: center; }
+.loading { position: fixed; inset: 0; z-index: 60; background: rgba(243,244,241,.6); display: flex; align-items: center; justify-content: center; }
+.loading div { background: var(--card); padding: 14px 24px; border-radius: 12px; border: 1px solid var(--line); font-weight: bold; }
+
+/* 上の切り替え */
+.nav { display: flex; gap: 4px; margin-left: 8px; }
+.nav button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 12px; font-weight: bold; font-size: 15px; white-space: nowrap; }
+.nav button.on { background: var(--main); border-color: var(--main); color: #fff; }
+.wrap.wide { max-width: 1400px; }
+.fy { font-size: 18px; min-width: 120px; text-align: center; }
+
+/* 小窓 */
+.modal-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.modal { background: var(--card); border-radius: 14px; padding: 20px; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; }
+.modal h3 { margin: 0 0 12px; }
+.modal .btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.modal .field input[type=text], .modal .field input[type=date], .modal .field select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: bold; }
+.seg button.on { background: var(--main); border-color: var(--main); color: #fff; }
+.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.months label { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 2px; font-size: 14px; cursor: pointer; }
+.months label.on { background: var(--soft); border-color: var(--main); font-weight: bold; }
+.months label.paid { background: #e8f5e9; color: #2e7d32; cursor: default; }
+.months input { width: 18px; height: 18px; }
+.total { font-size: 18px; font-weight: bold; text-align: right; margin-top: 8px; }
+.yen { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+
+/* 会員の画面のお金 */
+.money h2 { font-size: 17px; margin: 22px 0 8px; border-bottom: 2px solid var(--line); padding-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.money h2 .spacer { flex: 1; }
+.kind { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 13px; font-weight: bold; background: #eef1ee; white-space: nowrap; }
+.kind.k教費 { background: #e3f2fd; color: #1565c0; }
+.kind.k入会金 { background: #f3e5f5; color: #7b1fa2; }
+.kind.k認可料 { background: #fff3e0; color: #e65100; }
+.kind.k用品 { background: #e8f5e9; color: #2e7d32; }
+
+/* まとめて受け取り */
+.bulkhead { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 2px; margin-bottom: 12px; }
+.bulkhead .field input[type=date] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.mchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.mchips button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; font-weight: bold; font-size: 14px; }
+.mchips button.on { background: var(--main); border-color: var(--main); color: #fff; }
+table.bulk { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+table.bulk td, table.bulk th { padding: 6px 8px; border-bottom: 1px solid #eceeec; vertical-align: middle; }
+table.bulk th { background: #eef1ee; color: var(--sub); font-size: 13px; text-align: left; white-space: nowrap; }
+table.bulk tr.on td { background: #eef5fc; }
+table.bulk tr.done td { color: var(--sub); }
+table.bulk td.ck { width: 44px; text-align: center; }
+table.bulk td.ck input { width: 22px; height: 22px; }
+table.bulk td.nm { cursor: pointer; }
+table.bulk td.nm small { color: var(--sub); margin-right: 6px; }
+table.bulk input[type=text], table.bulk select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+table.bulk input.amt { width: 90px; text-align: right; }
+.mst { display: inline-block; font-size: 12px; border-radius: 5px; padding: 0 5px; margin: 1px; font-weight: bold; }
+.mst.p { background: #e8f5e9; color: #2e7d32; }
+.mst.d { background: #fdeceb; color: var(--danger); }
+.mst.f { background: #f1f1f1; color: #888; }
+
+/* 教費の表 */
+.feewrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+table.fee { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.fee th, table.fee td { border-bottom: 1px solid #eceeec; padding: 6px 4px; text-align: center; white-space: nowrap; }
+table.fee th { background: #eef1ee; color: var(--sub); font-size: 13px; position: sticky; top: 0; }
+table.fee td.nm { text-align: left; padding-left: 10px; position: sticky; left: 0; background: #fff; min-width: 120px; }
+table.fee td.nm small { color: var(--sub); margin-right: 4px; }
+table.fee td.c { cursor: pointer; min-width: 44px; }
+table.fee td.c:hover { outline: 2px solid var(--main); outline-offset: -2px; }
+table.fee td.paid { color: #2e7d32; font-weight: bold; background: #f1f8f2; }
+table.fee td.due { background: #fdeceb; color: var(--danger); }
+table.fee td.pend { background: #e3f0e4; color: #7cae80; }
+table.fee td.c { user-select: none; -webkit-tap-highlight-color: transparent; }
+table.fee td.off { background: #f4f4f4; color: #bbb; cursor: default; }
+table.fee td.off:hover { outline: none; }
+table.fee td.rest { background: #fffaf0; color: #bfa06a; }
+table.fee tfoot td { font-weight: bold; background: #f6f8f6; font-size: 13px; }
+.legend { color: var(--sub); font-size: 13px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.legend span b { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+.unpaid { background: #fff; border: 1px solid #efc6c1; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.unpaid b { color: var(--danger); }
+.unpaid button { margin: 2px; }
+
+/* 出納帳 */
+.sums { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.sum { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 150px; }
+.sum .l { color: var(--sub); font-size: 13px; }
+.sum .v { font-size: 20px; font-weight: bold; }
+.sum.in .v { color: #1565c0; }
+.sum.out .v { color: var(--danger); }
+table.led { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); font-size: 15px; }
+table.led th { background: #eef1ee; color: var(--sub); font-size: 13px; padding: 7px 8px; text-align: left; white-space: nowrap; }
+table.led th.yen, .cats th.yen { text-align: right; }
+table.led td { padding: 7px 8px; border-bottom: 1px solid #eceeec; vertical-align: top; }
+table.led tr.r { cursor: pointer; }
+table.led tr.r:hover td { background: #f6f9fc; }
+table.led tr.autorow td { background: #fafcff; }
+table.led tr.carry td { color: var(--sub); font-style: italic; }
+table.led td.in { color: #1565c0; }
+table.led td.out { color: var(--danger); }
+table.led td.desc small { color: var(--sub); display: block; }
+.cats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+.cats table { border-collapse: collapse; background: #fff; border: 1px solid var(--line); font-size: 14px; min-width: 260px; }
+.cats th, .cats td { padding: 5px 10px; border-bottom: 1px solid #eceeec; text-align: left; }
+.cats th { background: #eef1ee; }
+
+/* 印刷用（画面には出さない） */
+#printArea { display: none; }
+
+@media (max-width: 760px) {
+  .topbar { padding: 8px 10px; gap: 6px; }
+  .topbar .club { display: none; }
+  .nav { margin-left: 0; }
+  .nav button { padding: 4px 6px; font-size: 13px; }
+  .topbar .title { display: none; }
+  table.bulk td, table.bulk th { padding: 6px 4px; }
+  table.bulk input.amt { width: 72px; }
+  table.bulk input.item { width: 100px; }
+  .months { grid-template-columns: repeat(4, 1fr); }
+  table.led { font-size: 13px; }
+  table.led td, table.led th { padding: 6px 4px; }
+  .hide-sp { display: none; }
+  table.list { display: none; }
+  .cards { display: block; }
+  .paper { padding: 16px 14px; }
+  dl.info { grid-template-columns: 96px 1fr; }
+  .form { padding: 14px 12px; }
+}
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff; font-size: 11px; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block; }
+  #printArea h1 { font-size: 16px; margin: 0 0 4px; }
+  #printArea .sub { font-size: 11px; margin-bottom: 6px; }
+  #printArea table { width: 100%; border-collapse: collapse; }
+  #printArea th, #printArea td { border: 1px solid #888; padding: 3px 5px; text-align: left; vertical-align: top; }
+  #printArea th { background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printArea tr { break-inside: avoid; page-break-inside: avoid; }
+  #printArea thead { display: table-header-group; }
+}
+</style>
+</head>
+<body>
+<div id="demoBand" class="demo-band hidden">見本モードです（この端末の中だけに保存されます。本物には書き込みません）</div>
+<div class="topbar">
+  <span class="title" onclick="goList()">🥋<span class="hide-sp"> 会員名簿</span></span>
+  <span class="club" id="clubName"></span>
+  <nav class="nav hidden" id="nav">
+    <button data-v="vList" onclick="goList()">👥 名簿</button>
+    <button data-v="vBulk" onclick="goBulk()">🧾 受け取り</button>
+    <button data-v="vFee" onclick="goFee()">💴 教費</button>
+    <button data-v="vLedger" onclick="goLedger()">📒 出納帳</button>
+  </nav>
+  <span class="spacer"></span>
+  <button id="newBtn" class="btn primary small hidden" onclick="newMember()">＋<span class="hide-sp"> 会員を登録</span></button>
+  <button id="logoutBtn" class="linkbtn hidden" onclick="logout()"><span class="hide-sp">パスワードを</span>入れ直す</button>
+</div>
+
+<!-- パスワード -->
+<div id="vLogin" class="hidden">
+  <div class="login">
+    <h1>🥋 会員名簿</h1>
+    <p>名簿を見るためのパスワードを入れてください。</p>
+    <input id="keyInput" type="password" autocomplete="current-password" placeholder="パスワード">
+    <label class="check"><input type="checkbox" id="keyRemember" checked> この端末でパスワードを覚えておく</label>
+    <button class="btn primary" onclick="login()">入る</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+</div>
+
+<!-- 一覧・探す -->
+<div id="vList" class="wrap hidden">
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="🔍 探す（名前・ふりがな・番号・住所・電話）" enterkeyhint="search" oninput="onSearch()">
+  </div>
+  <div class="chips" id="statusChips"></div>
+  <div class="chips" id="gradeChips"></div>
+  <div class="tools">
+    <select id="rankFilter" onchange="renderList()"></select>
+    <select id="sortBy" onchange="renderList()">
+      <option value="no">登録番号の順</option>
+      <option value="kana">ふりがなの順</option>
+      <option value="rank">級・段の高い順</option>
+      <option value="age">年齢の高い順</option>
+      <option value="young">年齢の低い順</option>
+    </select>
+    <span class="result-count" id="count"></span>
+    <span class="spacer"></span>
+    <button class="btn small" onclick="printList()">🖨<span class="hide-sp"> この一覧を印刷</span></button>
+    <button class="btn small" onclick="reload(true)">🔄<span class="hide-sp"> 読み直す</span></button>
+  </div>
+  <div id="listBody"></div>
+</div>
+
+<!-- 見る -->
+<div id="vView" class="wrap hidden">
+  <div class="view-head">
+    <button class="btn" onclick="goList()">← 一覧に戻る</button>
+    <span class="spacer"></span>
+    <button class="btn primary" onclick="editMember(viewing)">✏ 直す</button>
+  </div>
+  <div class="paper" id="paper"></div>
+  <div class="view-note">見るだけの画面です。直すときは「✏ 直す」を押してください。</div>
+</div>
+
+<!-- 登録・直す -->
+<div id="vEdit" class="wrap hidden">
+  <div class="form">
+    <h2 id="editTitle">＋ 会員を登録</h2>
+    <div class="row2">
+      <div class="field" style="flex:0 0 160px;min-width:140px">
+        <label for="fNo">登録番号<span class="req">必須</span></label>
+        <input type="text" id="fNo" maxlength="20" inputmode="numeric" style="width:140px">
+        <div class="hint" id="noHint"></div>
+      </div>
+      <div class="field">
+        <label for="fRank">級位・段位（今）</label>
+        <select id="fRank"></select>
+        <div class="hint">昇級・昇段したときは、会員の画面の「昇級・昇段を記録」で入れると、ここも変わります。</div>
+      </div>
+      <div class="field" style="flex:0 0 170px;min-width:150px">
+        <label for="fFee">教費の月額</label>
+        <input type="text" id="fFee" maxlength="8" inputmode="numeric" placeholder="例：5000" style="width:110px"> 円
+        <div class="hint">受け取りを記録するときに最初に入る金額。</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="fName">氏名<span class="req">必須</span></label>
+        <input type="text" id="fName" class="wide" maxlength="60" placeholder="例：山田 太郎" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fKana">ふりがな</label>
+        <input type="text" id="fKana" class="wide" maxlength="60" placeholder="例：やまだ たろう" autocomplete="off">
+        <div class="hint">並べかえ（ふりがなの順）に使います。</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field" style="flex:0 0 160px;min-width:140px">
+        <label for="fStatus">在籍</label>
+        <select id="fStatus"><option>在籍</option><option>休会</option><option>退会</option></select>
+      </div>
+      <div class="field">
+        <label for="fJoin">入会日</label>
+        <input type="date" id="fJoin" min="1950-01-01">
+      </div>
+      <div class="field" id="leaveField">
+        <label for="fLeave">退会日</label>
+        <input type="date" id="fLeave" min="1950-01-01">
+      </div>
+    </div>
+    <div class="field">
+      <label for="fBirth">生年月日</label>
+      <input type="date" id="fBirth" min="1900-01-01">
+      <span class="auto" id="autoAge"></span>
+      <div class="hint">年齢と学年は、生年月日から自動で出ます（4月2日〜翌年4月1日生まれが同じ学年）。</div>
+    </div>
+    <div class="row2">
+      <div class="field" style="flex:0 0 160px;min-width:140px">
+        <label for="fZip">郵便番号</label>
+        <input type="text" id="fZip" maxlength="10" inputmode="numeric" placeholder="例：430-0000" style="width:140px">
+      </div>
+      <div class="field">
+        <label for="fAddress">住所</label>
+        <input type="text" id="fAddress" class="wide" maxlength="200" autocomplete="off">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="fTel">電話番号</label>
+        <input type="tel" id="fTel" maxlength="30" placeholder="例：090-1234-5678" style="width:220px">
+      </div>
+      <div class="field">
+        <label for="fGuardian">保護者の名前</label>
+        <input type="text" id="fGuardian" class="wide" maxlength="60" placeholder="子どもの会員のとき" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label for="fMemo">メモ</label>
+      <textarea id="fMemo" maxlength="2000" placeholder="連絡のときの注意など"></textarea>
+    </div>
+    <div id="deleteRow" class="hidden" style="text-align:right">
+      <button class="btn danger small" onclick="deleteCurrent()">🗑 この会員を名簿から消す</button>
+    </div>
+  </div>
+  <div class="savebar">
+    <button class="btn" onclick="cancelEdit()">やめる</button>
+    <button class="btn primary" onclick="saveMember()">保存する</button>
+  </div>
+</div>
+
+<!-- まとめて受け取り -->
+<div id="vBulk" class="wrap hidden">
+  <div class="bulkhead">
+    <div class="field"><label>種類</label><div class="seg" id="bKinds"></div></div>
+    <div class="field"><label for="bDate">受け取った日</label><input type="date" id="bDate" onchange="bulk.date=this.value"></div>
+    <div class="field" id="bMonthsBox"></div>
+  </div>
+  <div class="tools">
+    <input type="search" id="bQ" placeholder="🔍 名前・番号で絞る" oninput="renderBulkRows()" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--line);border-radius:8px">
+    <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="bAll" onchange="renderBulkRows()"> 休会・退会の人も出す</label>
+    <span id="bTools"></span>
+  </div>
+  <div id="bBody"></div>
+  <div class="savebar">
+    <span id="bSum" style="font-weight:bold"></span>
+    <button class="btn primary" onclick="saveBulk()">記録する</button>
+  </div>
+</div>
+
+<!-- 教費の表 -->
+<div id="vFee" class="wrap wide hidden">
+  <div class="tools">
+    <button class="btn small" onclick="moveFy(-1)">◀</button>
+    <b id="feeFy" class="fy"></b>
+    <button class="btn small" onclick="moveFy(1)">▶</button>
+    <label style="font-size:14px;white-space:nowrap">受け取った日 <input type="date" id="feeDate" style="padding:5px 8px;border:1px solid var(--line);border-radius:8px"></label>
+    <span class="spacer"></span>
+    <button class="btn small" onclick="printFee()">🖨<span class="hide-sp"> この表を印刷</span></button>
+    <button class="btn small" onclick="reload(true)">🔄<span class="hide-sp"> 読み直す</span></button>
+  </div>
+  <div id="feeBody"></div>
+</div>
+
+<!-- 出納帳 -->
+<div id="vLedger" class="wrap wide hidden">
+  <div class="tools">
+    <button class="btn small" onclick="moveFy(-1)">◀</button>
+    <b id="ledFy" class="fy"></b>
+    <button class="btn small" onclick="moveFy(1)">▶</button>
+    <select id="ledMonth" onchange="renderLedger()"></select>
+    <span class="spacer"></span>
+    <button class="btn small primary" onclick="openLedger(null, '収入')">＋ 収入</button>
+    <button class="btn small primary" onclick="openLedger(null, '支出')">＋ 支出</button>
+    <button class="btn small" onclick="printLedger()">🖨<span class="hide-sp"> 印刷</span></button>
+  </div>
+  <div id="ledBody"></div>
+</div>
+
+<div id="modal" class="modal-bg hidden" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBody"></div></div>
+<div id="printArea"></div>
+<div id="toast" class="toast hidden"></div>
+<div id="loading" class="loading hidden"><div>読み込んでいます…</div></div>
+
+<script>
+// ===== 設定 =====
+// Apps Script を「ウェブアプリ」としてデプロイしたときの /exec のURL（空なら見本モード）
+var API_URL = 'https://script.google.com/macros/s/AKfycbx7Ml2o6bnnBfSut-6IspXiChXvjnU_lgtt09PusZWQ3McaV57P0xhKC_GoHYKq_rZJRg/exec';
+var DEMO = !API_URL || /[?&]demo/.test(location.search);
+
+var KEY_STORE = 'meibo_key';
+
+var $ = function (id) { return document.getElementById(id); };
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+
+var appKey = '';
+var info = { club: '', ranks: [] };
+var members = [];
+var loadedAt = 0;
+var viewing = null;
+var editing = null;     // 直している会員（新しいときは {}）
+var dirty = false;
+var gradeTab = 'all';
+
+// ===== サーバーを呼ぶ =====
+var READ_FNS = { hello: 1, listMembers: 1, listPromos: 1, listReceipts: 1, listLedger: 1 };
+var promos = [];
+var statusTab = '在籍';
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (DEMO) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () { try { resolve(JSON.parse(JSON.stringify(demoApi[fn].apply(null, args)))); } catch (e) { reject(e); } }, 150);
+    });
+  }
+  var read = !!READ_FNS[fn];
+  var body = JSON.stringify({ key: appKey, fn: fn, args: args });
+  var once = function () { return postOnce(body, read ? 45000 : 120000, read); };
+  return once().catch(function (e) {
+    if (read && e && e.retry) return new Promise(function (r) { setTimeout(r, 1500); }).then(once);
+    throw e;
+  }).then(function (res) {
+    if (!res || !res.ok) throw new Error((res && res.error) || '時間をおいて、もう一度お試しください。');
+    return res.result;
+  });
+}
+function postOnce(body, wait, read) {
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timedOut = false;
+  var timer = setTimeout(function () { timedOut = true; if (ctrl) ctrl.abort(); }, wait);
+  var fail = function (msg) { var e = new Error(msg); e.retry = true; return e; };
+  // text/plain にして、ブラウザの事前確認（プリフライト）が起きないようにする
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: ctrl ? ctrl.signal : undefined })
+    .then(function (r) {
+      return r.text().then(function (t) {
+        try { return JSON.parse(t); } catch (e) { throw fail('サーバーが混み合っているようです。少し待ってから、もう一度お試しください。'); }
+      });
+    }).catch(function (e) {
+      if (e && e.retry) throw e;
+      if (timedOut) throw fail(read ? '読み込みに時間がかかりすぎたので、止めました。もう一度お試しください。' : '返事が来ませんでした。保存できたかどうか、一覧で確かめてください。');
+      throw fail('通信できませんでした。インターネットにつながっているか確かめてください。');
+    }).then(function (res) { clearTimeout(timer); return res; }, function (e) { clearTimeout(timer); throw e; });
+}
+
+function busy(on) { $('loading').classList.toggle('hidden', !on); }
+var toastTimer;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+}
+function showError(e) {
+  var m = (e && e.message) || String(e);
+  if (m.indexOf('KEY|') === 0) { store(KEY_STORE, null); showLogin(m.slice(4)); return; }
+  alert(m);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+
+// ===== 日付・年齢・学年 =====
+function parseDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function wareki(y, m, d) {
+  // 元号（月日まで見る）
+  var v = y * 10000 + m * 100 + d;
+  if (v >= 20190501) return '令和' + (y === 2019 ? '元' : y - 2018);
+  if (v >= 19890108) return '平成' + (y === 1989 ? '元' : y - 1988);
+  if (v >= 19261225) return '昭和' + (y === 1926 ? '元' : y - 1925);
+  return '';
+}
+function birthLong(s) {
+  var d = parseDate(s); if (!d) return '';
+  var y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), w = wareki(y, m, day);
+  return y + '年' + m + '月' + day + '日' + (w ? '（' + w + '年）' : '');
+}
+function birthShort(s) { var d = parseDate(s); return d ? d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() : ''; }
+function ageOf(birth) {
+  var b = parseDate(birth); if (!b) return null;
+  var t = new Date();
+  var a = t.getFullYear() - b.getFullYear();
+  if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+  return a < 0 ? null : a;
+}
+// 学年：4月2日〜翌年4月1日生まれが同じ学年（コード.gs の gradeOf_ と同じ決まり）
+function gradeOf(birth) {
+  var b = parseDate(birth); if (!b) return '';
+  var by = b.getFullYear(), bm = b.getMonth() + 1, bd = b.getDate();
+  var base = (bm > 4 || (bm === 4 && bd >= 2)) ? by : by - 1;
+  var t = new Date();
+  var fy = t.getMonth() + 1 >= 4 ? t.getFullYear() : t.getFullYear() - 1;
+  var g = fy - base - 6;
+  if (g >= 13) return '一般';
+  if (g >= 10) return '高' + (g - 9);
+  if (g >= 7) return '中' + (g - 6);
+  if (g >= 1) return '小' + g;
+  if (g === 0) return '年長';
+  if (g === -1) return '年中';
+  if (g === -2) return '年少';
+  return '未就学';
+}
+function gradeLong(g) {
+  var m = /^(小|中|高)(\d+)$/.exec(g || '');
+  if (m) return { '小': '小学', '中': '中学', '高': '高校' }[m[1]] + m[2] + '年';
+  return g;
+}
+// 学年の大きなまとまり（絞り込みのタブ）
+var GRADE_TABS = [['all', 'すべて'], ['pre', '未就学'], ['小', '小学生'], ['中', '中学生'], ['高', '高校生'], ['一般', '一般'], ['none', '生年月日なし']];
+function gradeGroup(g) {
+  if (!g) return 'none';
+  if (/^小/.test(g)) return '小';
+  if (/^中/.test(g)) return '中';
+  if (/^高/.test(g)) return '高';
+  if (g === '一般') return '一般';
+  return 'pre';
+}
+
+// ===== 級位・段位 =====
+function rankIndex(r) { var i = info.ranks.indexOf(r); return i < 0 ? -1 : i; }
+function isDan(r) { return /段/.test(r || ''); }
+function rankBadge(r) {
+  if (!r) return '<span class="rank none">—</span>';
+  return '<span class="rank' + (isDan(r) ? ' dan' : '') + '">' + esc(r) + '</span>';
+}
+function rankOptions(sel) {
+  var list = info.ranks.slice();
+  if (sel && list.indexOf(sel) < 0) list.push(sel);   // 設定から消した級・段も、ついている人のために出す
+  return '<option value="">（なし・未入力）</option>' + list.map(function (r) {
+    return '<option value="' + esc(r) + '"' + (r === sel ? ' selected' : '') + '>' + esc(r) + '</option>';
+  }).join('');
+}
+
+// ===== 画面の切り替え =====
+var curView = '';
+function show(view, keepScroll) {
+  ['vLogin', 'vList', 'vView', 'vEdit', 'vFee', 'vLedger', 'vBulk'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+  var inside = view !== 'vLogin';
+  curView = view;
+  $('logoutBtn').classList.toggle('hidden', !inside || DEMO);
+  $('newBtn').classList.toggle('hidden', !(view === 'vList' || view === 'vView'));
+  $('nav').classList.toggle('hidden', !inside || view === 'vEdit');
+  var tab = view === 'vView' ? 'vList' : view;
+  Array.prototype.forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === tab); });
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+
+// ===== パスワード =====
+function showLogin(msg) {
+  show('vLogin');
+  $('loginErr').textContent = msg || '';
+  $('keyInput').value = '';
+  setTimeout(function () { $('keyInput').focus(); }, 50);
+}
+function login() {
+  var k = $('keyInput').value.trim();
+  if (!k) { $('loginErr').textContent = 'パスワードを入れてください。'; return; }
+  appKey = k;
+  start($('keyRemember').checked);
+}
+$('keyInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+function logout() {
+  if (!confirmLeave()) return;
+  store(KEY_STORE, null); appKey = ''; showLogin('');
+}
+function start(remember) {
+  busy(true);
+  Promise.all([call('hello'), loadAll()]).then(function (r) {
+    busy(false);
+    if (remember === true) store(KEY_STORE, appKey); else if (remember === false) store(KEY_STORE, null);
+    info = r[0] || info;
+    ['items', 'incomeCats', 'expenseCats'].forEach(function (k) { info[k] = info[k] || []; });
+    info.kinds = info.kinds || ['教費', '入会金', '認可料', '用品', 'その他'];
+    $('clubName').textContent = info.club || '';
+    document.title = '会員名簿' + (info.club ? '｜' + info.club : '');
+    goList(true);
+  }).catch(function (e) {
+    busy(false);
+    var m = e.message || '';
+    if (m.indexOf('KEY|') === 0 || !store(KEY_STORE)) { store(KEY_STORE, null); showLogin(m.indexOf('KEY|') === 0 ? m.slice(4) : m); }
+    else alert(m);
+  });
+}
+function setMembers(list) {
+  members = (list || []).map(function (m) {
+    m.ageNow = ageOf(m.birth);
+    m.gradeNow = gradeOf(m.birth);
+    return m;
+  });
+  loadedAt = Date.now();
+}
+function findMember(id) { return members.filter(function (m) { return m.id === id; })[0]; }
+// 名簿・昇級昇段・入金・出納帳をまとめて読み直す
+var receipts = [], ledger = [];
+function loadAll() {
+  return Promise.all([call('listMembers'), call('listPromos'), call('listReceipts'), call('listLedger')]).then(function (r) {
+    setMembers(r[0]);
+    promos = r[1] || [];
+    receipts = r[2] || [];
+    ledger = r[3] || [];
+  });
+}
+function rerender() {
+  if (curView === 'vBulk') renderBulk();
+  else if (curView === 'vFee') renderFee();
+  else if (curView === 'vLedger') renderLedger();
+  else if (curView === 'vView' && viewing && findMember(viewing.id)) openView(findMember(viewing.id), true);
+  else if (curView === 'vList') { renderFilters(); renderList(); }
+}
+function reload(manual) {
+  busy(true);
+  return loadAll().then(function () {
+    busy(false);
+    rerender();
+    if (manual) toast('最新の名簿を読み込みました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== 一覧・探す =====
+function goList(fresh) {
+  if (!confirmLeave()) return;
+  viewing = null; editing = null;
+  show('vList');
+  renderFilters();
+  renderList();
+  if (!fresh && Date.now() - loadedAt > 60000) reload(false);
+}
+// 探すときの文字のそろえ方（全角英数→半角、カタカナ→ひらがな、ハイフンや空白は無視）
+function norm(s) {
+  return String(s || '').replace(/[Ａ-Ｚａ-ｚ０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+    .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); })
+    .replace(/　/g, ' ').toLowerCase();
+}
+function words() { return norm($('q').value).split(/\s+/).filter(String); }
+function memberText(m) {
+  // 名前は空白なしでも探せるように、空白を取ったものも足す
+  return norm([m.no, m.name, m.name.replace(/\s/g, ''), m.kana, m.kana.replace(/\s/g, ''), m.guardian, m.address, m.zip, m.tel, m.tel.replace(/-/g, ''), m.rank, m.memo].join(' '));
+}
+var searchTimer;
+function onSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(renderList, 150); }
+function mark(text, ws) {
+  text = String(text || '');
+  if (!ws.length) return esc(text);
+  var n = norm(text);
+  var hits = [];
+  ws.forEach(function (w) {
+    var i = n.indexOf(w);
+    while (i >= 0) { hits.push([i, i + w.length]); i = n.indexOf(w, i + w.length); }
+  });
+  if (!hits.length) return esc(text);
+  hits.sort(function (a, b) { return a[0] - b[0]; });
+  var out = '', pos = 0;
+  hits.forEach(function (h) {
+    if (h[0] < pos) return;
+    out += esc(text.slice(pos, h[0])) + '<mark>' + esc(text.slice(h[0], h[1])) + '</mark>';
+    pos = h[1];
+  });
+  return out + esc(text.slice(pos));
+}
+
+var STATUS_TABS = [['在籍', '在籍中'], ['休会', '休会'], ['退会', '退会'], ['all', '全員']];
+function byStatus() { return members.filter(function (m) { return statusTab === 'all' || m.status === statusTab; }); }
+function renderFilters() {
+  var sc = {};
+  members.forEach(function (m) { sc[m.status] = (sc[m.status] || 0) + 1; });
+  $('statusChips').innerHTML = STATUS_TABS.filter(function (t) { return t[0] === '在籍' || t[0] === 'all' || sc[t[0]] || statusTab === t[0]; }).map(function (t) {
+    var n = t[0] === 'all' ? members.length : (sc[t[0]] || 0);
+    return '<button class="chip st' + (statusTab === t[0] ? ' on' : '') + '" onclick="statusTab=\'' + t[0] + '\';renderFilters();renderList()">' + t[1] + '<span class="n">' + n + '</span></button>';
+  }).join('');
+  var base = byStatus();
+  var cnt = {};
+  base.forEach(function (m) { var g = gradeGroup(m.gradeNow); cnt[g] = (cnt[g] || 0) + 1; });
+  $('gradeChips').innerHTML = GRADE_TABS.filter(function (t) { return t[0] === 'all' || cnt[t[0]]; }).map(function (t) {
+    var n = t[0] === 'all' ? base.length : cnt[t[0]];
+    return '<button class="chip' + (gradeTab === t[0] ? ' on' : '') + '" onclick="gradeTab=\'' + t[0] + '\';renderFilters();renderList()">' + t[1] + '<span class="n">' + n + '</span></button>';
+  }).join('');
+  if (gradeTab !== 'all' && !cnt[gradeTab]) gradeTab = 'all';
+  var sel = $('rankFilter').value;
+  var used = {};
+  base.forEach(function (m) { used[m.rank || ''] = (used[m.rank || ''] || 0) + 1; });
+  var opts = '<option value="">級・段：すべて</option>' +
+    '<option value="@kyu">級の人だけ</option><option value="@dan">段の人だけ</option>' +
+    info.ranks.filter(function (r) { return used[r]; }).map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '（' + used[r] + '人）</option>'; }).join('') +
+    (used[''] ? '<option value="@none">級・段の入っていない人（' + used[''] + '人）</option>' : '');
+  $('rankFilter').innerHTML = opts;
+  $('rankFilter').value = sel;
+  if ($('rankFilter').value !== sel) $('rankFilter').value = '';
+}
+
+function filtered() {
+  var ws = words();
+  var rf = $('rankFilter').value;
+  var list = byStatus().filter(function (m) {
+    if (gradeTab !== 'all' && gradeGroup(m.gradeNow) !== gradeTab) return false;
+    if (rf === '@kyu' && !(m.rank && !isDan(m.rank))) return false;
+    if (rf === '@dan' && !isDan(m.rank)) return false;
+    if (rf === '@none' && m.rank) return false;
+    if (rf && rf.charAt(0) !== '@' && m.rank !== rf) return false;
+    if (ws.length) { var t = memberText(m); if (!ws.every(function (w) { return t.indexOf(w) >= 0; })) return false; }
+    return true;
+  });
+  var by = $('sortBy').value;
+  var noCmp = function (a, b) {
+    var na = parseInt(a.no, 10), nb = parseInt(b.no, 10);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    return a.no < b.no ? -1 : a.no > b.no ? 1 : 0;
+  };
+  var kanaCmp = function (a, b) { var x = a.kana || a.name, y = b.kana || b.name; return x.localeCompare(y, 'ja'); };
+  list.sort(function (a, b) {
+    if (by === 'kana') return kanaCmp(a, b) || noCmp(a, b);
+    if (by === 'rank') return (rankIndex(b.rank) - rankIndex(a.rank)) || kanaCmp(a, b);
+    if (by === 'age' || by === 'young') {
+      if (!a.birth !== !b.birth) return a.birth ? -1 : 1;   // 生年月日なしは最後
+      var c = a.birth < b.birth ? -1 : a.birth > b.birth ? 1 : 0;
+      return (by === 'age' ? c : -c) || noCmp(a, b);
+    }
+    return noCmp(a, b);
+  });
+  return list;
+}
+
+function statusBadge(m) {
+  return m.status && m.status !== '在籍' ? ' <span class="stbadge ' + (m.status === '退会' ? 'out' : 'rest') + '">' + esc(m.status) + '</span>' : '';
+}
+function renderList() {
+  var ws = words();
+  var list = filtered();
+  $('count').textContent = list.length + '人' + (list.length !== members.length ? '（全部で' + members.length + '人）' : '');
+  if (!members.length) {
+    $('listBody').innerHTML = '<div class="empty">まだ会員が登録されていません。<br>右上の「＋ 会員を登録」から入れてください。</div>';
+    return;
+  }
+  if (!list.length) {
+    $('listBody').innerHTML = '<div class="empty">見つかりませんでした。<br>言葉を短くしたり、絞り込みを「すべて」にしてみてください。</div>';
+    return;
+  }
+  var rows = list.map(function (m) {
+    return '<tr class="row" onclick="openView(findMember(\'' + esc(m.id) + '\'))">' +
+      '<td class="no">' + mark(m.no, ws) + '</td>' +
+      '<td class="nm"><b>' + mark(m.name, ws) + '</b>' + statusBadge(m) + (m.kana ? '<span class="kn">' + mark(m.kana, ws) + '</span>' : '') + '</td>' +
+      '<td class="num">' + (m.birth ? esc(birthShort(m.birth)) : '') + '</td>' +
+      '<td class="num">' + (m.ageNow != null ? m.ageNow + '歳' : '') + '</td>' +
+      '<td>' + (m.gradeNow ? '<span class="grade">' + esc(m.gradeNow) + '</span>' : '') + '</td>' +
+      '<td>' + rankBadge(m.rank) + '</td>' +
+      '<td class="num">' + mark(m.tel, ws) + '</td>' +
+      '<td class="addr">' + (m.zip ? '〒' + mark(m.zip, ws) + ' ' : '') + mark(m.address, ws) + '</td></tr>';
+  }).join('');
+  var cards = list.map(function (m) {
+    return '<button class="mcard" onclick="openView(findMember(\'' + esc(m.id) + '\'))">' +
+      '<div class="l1"><span class="no">' + mark(m.no, ws) + '</span><span class="nm">' + mark(m.name, ws) + '</span>' + rankBadge(m.rank) + statusBadge(m) + '</div>' +
+      '<div class="l2">' + (m.gradeNow ? '<span class="grade">' + esc(m.gradeNow) + '</span>' : '') +
+        (m.ageNow != null ? '<span>' + m.ageNow + '歳</span>' : '') + (m.tel ? '<span>📞 ' + mark(m.tel, ws) + '</span>' : '') + '</div></button>';
+  }).join('');
+  $('listBody').innerHTML =
+    '<table class="list"><thead><tr><th>登録番号</th><th>氏名</th><th>生年月日</th><th>年齢</th><th>学年</th><th>級位・段位</th><th>電話番号</th><th>住所</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="cards">' + cards + '</div>';
+}
+
+// ===== 印刷（今の一覧を A4 横で） =====
+function printList() {
+  var list = filtered();
+  if (!list.length) { alert('印刷する人がいません。'); return; }
+  var cond = [];
+  cond.push(STATUS_TABS.filter(function (t) { return t[0] === statusTab; })[0][1]);
+  if (gradeTab !== 'all') cond.push(GRADE_TABS.filter(function (t) { return t[0] === gradeTab; })[0][1]);
+  if ($('rankFilter').value) cond.push($('rankFilter').selectedOptions[0].textContent.replace(/（\d+人）$/, ''));
+  if ($('q').value.trim()) cond.push('「' + $('q').value.trim() + '」');
+  var d = new Date();
+  $('printArea').innerHTML = '<h1>' + esc((info.club ? info.club + '　' : '') + '会員名簿') + '</h1>' +
+    '<div class="sub">' + d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日現在　' + list.length + '人' +
+    (cond.length ? '　（' + esc(cond.join('・')) + '）' : '') + '　' + esc($('sortBy').selectedOptions[0].textContent) + '</div>' +
+    '<table><thead><tr><th>登録番号</th><th>氏名</th><th>ふりがな</th><th>生年月日</th><th>年齢</th><th>学年</th><th>級位・段位</th><th>保護者</th><th>電話番号</th><th>郵便番号</th><th>住所</th><th>入会日</th>' + (statusTab === '在籍' ? '' : '<th>在籍</th>') + '</tr></thead><tbody>' +
+    list.map(function (m) {
+      return '<tr><td>' + esc(m.no) + '</td><td>' + esc(m.name) + '</td><td>' + esc(m.kana) + '</td><td>' + esc(birthShort(m.birth)) + '</td>' +
+        '<td>' + (m.ageNow != null ? m.ageNow : '') + '</td><td>' + esc(m.gradeNow) + '</td><td>' + esc(m.rank) + '</td><td>' + esc(m.guardian) + '</td>' +
+        '<td>' + esc(m.tel) + '</td><td>' + esc(m.zip) + '</td><td>' + esc(m.address) + '</td><td>' + esc(birthShort(m.joinDate)) + '</td>' +
+        (statusTab === '在籍' ? '' : '<td>' + esc(m.status) + (m.leaveDate ? ' ' + esc(birthShort(m.leaveDate)) : '') + '</td>') + '</tr>';
+    }).join('') + '</tbody></table>';
+  window.print();
+}
+
+// ===== 見る =====
+function openView(m, keepScroll) {
+  if (!m || !confirmLeave()) return;
+  viewing = m; editing = null;
+  var row = function (k, v) { return '<dt>' + k + '</dt><dd>' + (v || '<span style="color:var(--sub)">—</span>') + '</dd>'; };
+  var telLink = m.tel ? '<a href="tel:' + esc(m.tel.replace(/[^\d+]/g, '')) + '">📞 ' + esc(m.tel) + '</a>' : '';
+  var mapLink = m.address ? esc(m.address) + '　<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.address) + '" target="_blank" rel="noopener">🗺 地図</a>' : '';
+  var years = yearsSince(m.joinDate, m.status === '退会' && m.leaveDate ? m.leaveDate : '');
+  $('paper').innerHTML =
+    '<div class="big"><span class="no">No. ' + esc(m.no) + '</span><h1>' + esc(m.name) + '</h1>' + (m.kana ? '<span class="kn">' + esc(m.kana) + '</span>' : '') + statusBadge(m) + '</div>' +
+    '<dl class="info">' +
+      row('級位・段位', m.rank ? rankBadge(m.rank) : '') +
+      row('在籍', esc(m.status) + (m.status === '退会' && m.leaveDate ? '（' + esc(birthLong(m.leaveDate)) + ' 退会）' : '')) +
+      row('入会日', m.joinDate ? esc(birthLong(m.joinDate)) + (years ? '　<span style="color:var(--sub)">' + years + '</span>' : '') : '') +
+      row('生年月日', esc(birthLong(m.birth))) +
+      row('年齢', m.ageNow != null ? m.ageNow + '歳' : '') +
+      row('学年', m.gradeNow ? '<span class="grade">' + esc(gradeLong(m.gradeNow)) + '</span>' : '') +
+      row('教費の月額', m.fee ? yen(m.fee) : '') +
+      row('保護者', esc(m.guardian)) +
+      row('郵便番号', m.zip ? '〒' + esc(m.zip) : '') +
+      row('住所', mapLink) +
+      row('電話番号', telLink) +
+      (m.memo ? '<dt>メモ</dt><dd class="memo">' + esc(m.memo) + '</dd>' : '') +
+    '</dl>' +
+    moneySection(m) +
+    promoSection(m) +
+    '<div class="view-note">登録：' + esc(String(m.createdAt || '').replace(/:\d{2}$/, '')) +
+      (m.updatedAt && m.updatedAt !== m.createdAt ? '　最後に直した日時：' + esc(String(m.updatedAt).replace(/:\d{2}$/, '')) : '') + '</div>';
+  show('vView', keepScroll);
+}
+// 入会から何年何か月（退会した人は退会日まで）
+function yearsSince(from, to) {
+  var a = parseDate(from), b = to ? parseDate(to) : new Date();
+  if (!a || !b || b < a) return '';
+  var mo = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) - (b.getDate() < a.getDate() ? 1 : 0);
+  var y = Math.floor(mo / 12), r = mo % 12;
+  return (to ? '在籍 ' : '') + (y ? y + '年' : '') + (r || !y ? r + 'か月' : '');
+}
+
+// ===== 昇級・昇段の記録 =====
+function promosOf(m) {
+  return promos.filter(function (p) { return p.memberId === m.id; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1); });
+}
+function nextRank(r) { var i = rankIndex(r); return info.ranks[i + 1] || r || info.ranks[0] || ''; }
+function promoSection(m) {
+  var list = promosOf(m);
+  return '<div class="promo"><h2>🏅 昇級・昇段の記録</h2>' +
+    (list.length ? '<table class="ptable"><tbody>' + list.map(function (p) {
+      return '<tr><td class="pd">' + esc(birthShort(p.date)) + '</td><td>' + rankBadge(p.rank) + '</td><td class="pm">' + esc(p.memo) + '</td>' +
+        '<td class="px"><button class="linkbtn" title="この記録を消す" onclick="deletePromo(\'' + esc(p.id) + '\')">消す</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="pnone">まだ記録はありません。</div>') +
+    '<div class="padd"><b>＋ 昇級・昇段を記録</b>' +
+      '<input type="date" id="pDate" value="' + todayStr() + '">' +
+      '<select id="pRank">' + info.ranks.map(function (r) { return '<option' + (r === nextRank(m.rank) ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+      '<input type="text" id="pMemo" maxlength="200" placeholder="メモ（審査会の名前など）">' +
+      '<span>認可料 <input type="text" id="pFee" inputmode="numeric" maxlength="8" style="width:90px" placeholder="なし"> 円</span>' +
+      '<button class="btn primary small" onclick="addPromo()">記録する</button></div>' +
+    '<div class="phint">いちばん新しい日付の記録を入れると、上の「級位・段位」もその級・段に変わります。認可料を入れると、お金の記録にも入ります（出納帳の収入にも出ます）。</div></div>';
+}
+function addPromo() {
+  var m = viewing; if (!m) return;
+  var v = { memberId: m.id, date: $('pDate').value, rank: $('pRank').value, memo: $('pMemo').value.trim() };
+  if (!v.date) { alert('日付を入れてください。'); return; }
+  var fee = $('pFee').value.trim(), amt = fee ? toAmount(fee) : 0;
+  if (fee && !amt) { alert('認可料は数字で入れてください（受け取っていなければ空のまま）。'); $('pFee').focus(); return; }
+  busy(true);
+  call('addPromo', v).then(function (res) {
+    var next = amt ? call('addReceipts', [{ memberId: m.id, date: v.date, kind: '認可料', item: v.rank, amount: amt, memo: v.memo }]) : Promise.resolve();
+    return next.then(loadAll).then(function () {
+      busy(false);
+      openView(findMember(m.id), true);
+      toast(v.rank + ' を記録しました' + (res && res.rankChanged ? '（級位・段位も変えました）' : '') + (amt ? '・認可料 ' + amt.toLocaleString() + '円' : ''));
+    });
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function deletePromo(id) {
+  var p = promos.filter(function (x) { return x.id === id; })[0];
+  if (!p || !confirm(birthShort(p.date) + ' の「' + p.rank + '」の記録を消します。よろしいですか？\n（今の級位・段位は変わりません。違っていたら「✏ 直す」で直してください）')) return;
+  var mid = viewing && viewing.id;
+  busy(true);
+  call('deletePromo', id).then(loadAll).then(function () {
+    busy(false);
+    openView(findMember(mid), true);
+    toast('記録を消しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== お金の共通 =====
+function toAmount(s) {
+  s = String(s == null ? '' : s).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[,，円¥￥\s]/g, '');
+  return /^\d{1,8}$/.test(s) ? Number(s) : 0;
+}
+function yen(n) { return (Number(n) || 0).toLocaleString() + '円'; }
+function ymOf(d) { return String(d || '').slice(0, 7); }
+function thisYm() { return ymOf(todayStr()); }
+// 年度（4月はじまり）
+function fyOf(d) { var y = +String(d).slice(0, 4), m = +String(d).slice(5, 7); return m >= 4 ? y : y - 1; }
+function fyMonths(fy) {
+  var out = [];
+  for (var i = 0; i < 12; i++) { var m = (i + 3) % 12 + 1, y = m >= 4 ? fy : fy + 1; out.push(y + '-' + ('0' + m).slice(-2)); }
+  return out;
+}
+function fyLabel(fy) { return fy + '年度'; }
+function mLabel(ym) { return +ym.slice(5, 7) + '月'; }
+function ymLong(ym) { return ym ? ym.slice(0, 4) + '年' + +ym.slice(5, 7) + '月' : ''; }
+var curFy = fyOf(todayStr());
+function moveFy(d) { curFy += d; if (curView === 'vFee') renderFee(); else renderLedger(); }
+function closeModal() { $('modal').classList.add('hidden'); }
+function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); }
+function kindBadge(k) { return '<span class="kind k' + esc(k) + '">' + esc(k) + '</span>'; }
+function receiptsOf(m) {
+  return receipts.filter(function (r) { return r.memberId === m.id; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.month < b.month ? 1 : -1); });
+}
+function paidMonth(mid, ym) { return receipts.filter(function (r) { return r.memberId === mid && r.kind === '教費' && r.month === ym; })[0]; }
+function receiptText(r) { return r.kind === '教費' ? ymLong(r.month) + '分' : r.item; }
+
+// ===== 会員の画面：お金の記録 =====
+function moneySection(m) {
+  var list = receiptsOf(m), fy = fyOf(todayStr()), now = thisYm();
+  var strip = fyMonths(fy).map(function (ym) {
+    var p = paidMonth(m.id, ym);
+    return '<span class="kind" style="' + (p ? 'background:#e8f5e9;color:#2e7d32' : ym <= now ? 'background:#fdeceb;color:#b4443a' : 'background:#f4f4f4;color:#aaa') + '" title="' + (p ? '受け取り ' + esc(p.date) : '') + '">' + mLabel(ym) + (p ? '✓' : '') + '</span>';
+  }).join(' ');
+  return '<div class="money"><h2>💴 お金の記録<span class="spacer"></span><button class="btn primary small" onclick="openReceipt(\'' + esc(m.id) + '\')">＋ 受け取りを記録</button></h2>' +
+    '<div style="font-size:14px;margin-bottom:8px"><b>' + fyLabel(fy) + 'の教費：</b> ' + strip + '</div>' +
+    (list.length ? '<table class="ptable"><tbody>' + list.map(function (r) {
+      return '<tr><td class="pd">' + esc(birthShort(r.date)) + '</td><td>' + kindBadge(r.kind) + '</td><td>' + esc(receiptText(r)) +
+        (r.memo ? ' <span style="color:var(--sub);font-size:13px">' + esc(r.memo) + '</span>' : '') + '</td>' +
+        '<td class="yen">' + yen(r.amount) + '</td><td class="px"><button class="linkbtn" onclick="deleteReceipt(\'' + esc(r.id) + '\')">消す</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="pnone">まだ記録はありません。</div>') + '</div>';
+}
+
+// ===== 受け取りを記録する小窓 =====
+var rc = null;
+function openReceipt(mid, opt) {
+  var m = findMember(mid); if (!m) return;
+  opt = opt || {};
+  rc = { mid: mid, kind: opt.kind || '教費', date: todayStr(), fy: opt.month ? fyOf(opt.month + '-01') : curFy, months: {}, memo: '', item: '', amount: '' };
+  if (!opt.month) rc.fy = fyOf(todayStr());
+  if (opt.month) rc.months[opt.month] = true;
+  else {
+    // まだ払っていない、いちばん古い今年度の月（今月まで）に印を付けておく
+    var first = fyMonths(rc.fy).filter(function (ym) { return ym <= thisYm() && !paidMonth(mid, ym) && feeState(m, ym) !== 'off'; })[0];
+    if (first) rc.months[first] = true;
+  }
+  rc.monthly = m.fee || info.defaultFee || '';
+  renderReceipt();
+}
+function lastAmount(kind, item) {
+  var r = receipts.filter(function (x) { return x.kind === kind && (!item || x.item === item); }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })[0];
+  return r ? r.amount : '';
+}
+function readReceipt() {
+  if (!rc || !$('rDate')) return;
+  rc.date = $('rDate').value; rc.memo = $('rMemo').value;
+  if ($('rMonthly')) rc.monthly = $('rMonthly').value;
+  if ($('rItem')) rc.item = $('rItem').value;
+  if ($('rAmount')) rc.amount = $('rAmount').value;
+}
+function setKind(k) {
+  readReceipt();
+  rc.kind = k; rc.item = ''; rc.amount = '';
+  var m = findMember(rc.mid);
+  if (k === '認可料') { rc.item = m.rank || ''; rc.amount = lastAmount('認可料', rc.item); }
+  if (k === '入会金') rc.amount = lastAmount('入会金');
+  renderReceipt();
+}
+function rcFy(d) { readReceipt(); rc.fy += d; renderReceipt(); }
+function toggleMonth(ym) { readReceipt(); rc.months[ym] = !rc.months[ym]; renderReceipt(); }
+function itemChanged() { var a = lastAmount(rc.kind, $('rItem').value); if (a && !$('rAmount').value) $('rAmount').value = a; }
+function renderReceipt() {
+  var m = findMember(rc.mid);
+  var h = '<h3>💴 受け取りを記録　<span style="font-weight:normal">' + esc(m.name) + ' さん</span></h3>' +
+    '<div class="field"><label>種類</label><div class="seg">' + info.kinds.map(function (k) {
+      return '<button class="' + (rc.kind === k ? 'on' : '') + '" onclick="setKind(\'' + k + '\')">' + k + '</button>';
+    }).join('') + '</div></div>' +
+    '<div class="field"><label for="rDate">受け取った日</label><input type="date" id="rDate" value="' + esc(rc.date) + '"></div>';
+  if (rc.kind === '教費') {
+    var n = 0;
+    h += '<div class="field"><label>何月分か（まとめて受け取ったときは、いくつでも）</label>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><button class="btn small" onclick="rcFy(-1)">◀</button><b>' + fyLabel(rc.fy) + '</b><button class="btn small" onclick="rcFy(1)">▶</button></div>' +
+      '<div class="months">' + fyMonths(rc.fy).map(function (ym) {
+        var p = paidMonth(rc.mid, ym);
+        if (p) return '<label class="paid" title="' + esc(p.date) + ' に受け取り">' + mLabel(ym) + '<span>✓済</span></label>';
+        if (rc.months[ym]) n++;
+        return '<label class="' + (rc.months[ym] ? 'on' : '') + '"><span>' + mLabel(ym) + '</span><input type="checkbox"' + (rc.months[ym] ? ' checked' : '') + ' onchange="toggleMonth(\'' + ym + '\')"></label>';
+      }).join('') + '</div></div>' +
+      '<div class="field"><label for="rMonthly">1か月の金額</label><input type="text" id="rMonthly" inputmode="numeric" maxlength="8" style="width:120px" value="' + esc(rc.monthly) + '" oninput="showRcTotal()"> 円' +
+      (m.fee ? '' : '<div class="hint">この会員の「教費の月額」を入れておくと、次から最初に入ります。</div>') + '</div>' +
+      '<div class="total" id="rTotal"></div>';
+    rc._n = Object.keys(rc.months).filter(function (k) { return rc.months[k] && !paidMonth(rc.mid, k); }).length;
+  } else {
+    var label = { '入会金': '', '認可料': '級位・段位', '用品': '品名', 'その他': '内容' }[rc.kind];
+    if (rc.kind === '認可料') {
+      h += '<div class="field"><label for="rItem">級位・段位</label><select id="rItem">' + info.ranks.map(function (r) { return '<option' + (r === rc.item ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select></div>';
+    } else if (label) {
+      h += '<div class="field"><label for="rItem">' + label + '</label><input type="text" id="rItem" maxlength="60" style="width:100%" value="' + esc(rc.item) + '"' +
+        (rc.kind === '用品' ? ' list="itemList" placeholder="例：道着 3号" onchange="itemChanged()"' : ' placeholder="例：大会参加費"') + '>' +
+        (rc.kind === '用品' ? '<datalist id="itemList">' + info.items.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist>' : '') + '</div>';
+    }
+    h += '<div class="field"><label for="rAmount">金額</label><input type="text" id="rAmount" inputmode="numeric" maxlength="8" style="width:140px" value="' + esc(rc.amount) + '"> 円</div>';
+  }
+  h += '<div class="field"><label for="rMemo">メモ</label><input type="text" id="rMemo" maxlength="200" style="width:100%" value="' + esc(rc.memo) + '" placeholder="例：サイズ、何本 など"></div>' +
+    '<div class="btns"><button class="btn" onclick="closeModal()">やめる</button><button class="btn primary" onclick="saveReceipt()">記録する</button></div>';
+  openModal(h);
+  if (rc.kind === '教費') showRcTotal();
+}
+function showRcTotal() {
+  var a = toAmount($('rMonthly').value);
+  $('rTotal').textContent = rc._n ? rc._n + 'か月分　' + yen(a * rc._n) : '月を選んでください';
+}
+function saveReceipt() {
+  readReceipt();
+  var m = findMember(rc.mid), list = [];
+  if (!rc.date) { alert('受け取った日を入れてください。'); return; }
+  if (rc.kind === '教費') {
+    var a = toAmount(rc.monthly);
+    if (!a) { alert('1か月の金額を数字で入れてください。'); $('rMonthly').focus(); return; }
+    Object.keys(rc.months).sort().forEach(function (ym) {
+      if (rc.months[ym] && !paidMonth(m.id, ym)) list.push({ memberId: m.id, date: rc.date, kind: '教費', month: ym, amount: a, memo: rc.memo });
+    });
+    if (!list.length) { alert('何月分かを選んでください。'); return; }
+  } else {
+    var amt = toAmount(rc.amount);
+    if (!amt) { alert('金額を数字で入れてください。'); $('rAmount').focus(); return; }
+    if ((rc.kind === '用品' || rc.kind === 'その他') && !rc.item.trim()) { alert((rc.kind === '用品' ? '品名' : '内容') + 'を入れてください。'); $('rItem').focus(); return; }
+    list.push({ memberId: m.id, date: rc.date, kind: rc.kind, item: rc.item.trim(), amount: amt, memo: rc.memo });
+  }
+  var total = list.reduce(function (s, x) { return s + x.amount; }, 0);
+  busy(true);
+  call('addReceipts', list).then(loadAll).then(function () {
+    busy(false);
+    closeModal();
+    rerender();
+    toast(m.name + ' さん　' + rc.kind + ' ' + yen(total) + ' を記録しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function deleteReceipt(id) {
+  var r = receipts.filter(function (x) { return x.id === id; })[0];
+  if (!r || !confirm(r.name + ' さんの「' + r.kind + '　' + receiptText(r) + '　' + yen(r.amount) + '」（' + birthShort(r.date) + ' 受け取り）の記録を消します。\n出納帳からも消えます。よろしいですか？\n（スプレッドシートの「削除したお金の記録」に控えが残ります）')) return;
+  busy(true);
+  call('deleteReceipt', id).then(loadAll).then(function () {
+    busy(false); closeModal(); rerender(); toast('記録を消しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== まとめて受け取り（1画面で何人でも） =====
+// rows[会員ID] = { on: 選んだか, amount: 金額（教費は1か月分）, item: 内容 }
+var bulk = null;
+function goBulk(opt) {
+  if (!confirmLeave()) return;
+  viewing = null;
+  opt = opt || {};
+  if (!bulk || opt.reset) bulk = { kind: '教費', date: todayStr(), fy: fyOf(todayStr()), months: {}, rows: {} };
+  if (opt.month) { bulk.kind = '教費'; bulk.months = {}; bulk.months[opt.month] = true; bulk.fy = fyOf(opt.month + '-01'); bulk.rows = {}; }
+  if (!Object.keys(bulk.months).some(function (k) { return bulk.months[k]; })) bulk.months[thisYm()] = true;
+  show('vBulk');
+  renderBulk();
+}
+function bulkMonths() { return Object.keys(bulk.months).filter(function (k) { return bulk.months[k]; }).sort(); }
+function setBulkKind(k) {
+  if (k === bulk.kind) return;
+  if (bulkCount().n && !confirm('選んだ人の印は外れます。種類を「' + k + '」に変えますか？')) return;
+  bulk.kind = k; bulk.rows = {};
+  renderBulk();
+}
+function bulkFy(d) { bulk.fy += d; renderBulk(); }
+function bulkMonth(ym) { bulk.months[ym] = !bulk.months[ym]; renderBulk(); }
+// その人について、選んだ月のうちまだの月
+function bulkTodo(m) { return bulkMonths().filter(function (ym) { var s = feeState(m, ym); return s !== 'paid' && s !== 'off'; }); }
+function bulkDefault(m) {
+  if (bulk.kind === '教費') return { amount: m.fee || info.defaultFee || '', item: '' };
+  if (bulk.kind === '認可料') { var it = m.rank || ''; return { amount: lastAmount('認可料', it), item: it }; }
+  if (bulk.kind === '入会金') return { amount: lastAmount('入会金'), item: '' };
+  return { amount: '', item: '' };
+}
+function bulkRow(m) {
+  if (!bulk.rows[m.id]) { var d = bulkDefault(m); bulk.rows[m.id] = { on: false, amount: d.amount, item: d.item }; }
+  return bulk.rows[m.id];
+}
+function renderBulk() {
+  $('bKinds').innerHTML = info.kinds.map(function (k) { return '<button class="' + (bulk.kind === k ? 'on' : '') + '" onclick="setBulkKind(\'' + k + '\')">' + k + '</button>'; }).join('');
+  $('bDate').value = bulk.date;
+  if (bulk.kind === '教費') {
+    $('bMonthsBox').innerHTML = '<label>何月分か（いくつでも選べます）</label><div class="mchips">' +
+      '<button onclick="bulkFy(-1)">◀</button><b style="margin:0 4px">' + fyLabel(bulk.fy) + '</b><button onclick="bulkFy(1)">▶</button>' +
+      fyMonths(bulk.fy).map(function (ym) { return '<button class="' + (bulk.months[ym] ? 'on' : '') + '" onclick="bulkMonth(\'' + ym + '\')">' + mLabel(ym) + '</button>'; }).join('') + '</div>';
+    $('bMonthsBox').classList.remove('hidden');
+  } else { $('bMonthsBox').innerHTML = ''; $('bMonthsBox').classList.add('hidden'); }
+  $('bTools').innerHTML = bulk.kind === '教費'
+    ? '<button class="btn small" onclick="bulkPickDue()">まだの人をみんな選ぶ</button> <button class="btn small" onclick="bulkClear()">印を全部外す</button>'
+    : '<button class="btn small" onclick="bulkClear()">印を全部外す</button>';
+  renderBulkRows();
+}
+function bulkList() {
+  var ws = norm($('bQ').value).split(/\s+/).filter(String);
+  var all = $('bAll').checked;
+  return members.filter(function (m) {
+    if (!all && m.status !== '在籍' && !(bulk.rows[m.id] && bulk.rows[m.id].on)) return false;
+    if (ws.length) { var t = norm([m.no, m.name, m.name.replace(/\s/g, ''), m.kana, m.kana.replace(/\s/g, '')].join(' ')); if (!ws.every(function (w) { return t.indexOf(w) >= 0; })) return false; }
+    return true;
+  }).sort(function (a, b) {
+    var na = parseInt(a.no, 10), nb = parseInt(b.no, 10);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    return a.no < b.no ? -1 : a.no > b.no ? 1 : 0;
+  });
+}
+function renderBulkRows() {
+  var list = bulkList(), fee = bulk.kind === '教費';
+  var ms = bulkMonths();
+  if (fee && !ms.length) { $('bBody').innerHTML = '<div class="empty">上で、何月分かを選んでください。</div>'; bulkSum(); return; }
+  var head = '<tr><th></th><th>会員</th>' + (fee ? '<th>' + ms.map(mLabel).join('・') + '</th><th>1か月</th>' :
+    '<th>' + ({ '認可料': '級位・段位', '用品': '品名', 'その他': '内容', '入会金': '' }[bulk.kind]) + '</th><th>金額</th>') + '</tr>';
+  var rows = list.map(function (m) {
+    var r = bulkRow(m), id = esc(m.id);
+    var done = fee && !bulkTodo(m).length;
+    var cells;
+    if (fee) {
+      cells = '<td>' + ms.map(function (ym) {
+        var p = paidMonth(m.id, ym), st = feeState(m, ym);
+        return '<span class="mst ' + (p ? 'p' : st === 'due' ? 'd' : 'f') + '">' + mLabel(ym) + (p ? '済' : st === 'due' ? '未' : st === 'rest' ? '休' : st === 'off' ? '－' : '') + '</span>';
+      }).join('') + '</td>' +
+        '<td style="white-space:nowrap">' + (done ? '' : '<input type="text" class="amt" inputmode="numeric" maxlength="8" value="' + esc(r.amount) + '" oninput="bulkSet(\'' + id + '\',\'amount\',this.value)">円') + '</td>';
+    } else {
+      var itemBox = bulk.kind === '入会金' ? '' : bulk.kind === '認可料'
+        ? '<select onchange="bulkSet(\'' + id + '\',\'item\',this.value)">' + info.ranks.map(function (x) { return '<option' + (x === r.item ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
+        : '<input type="text" class="item" maxlength="60" value="' + esc(r.item) + '"' + (bulk.kind === '用品' ? ' list="bItems"' : '') + ' oninput="bulkSet(\'' + id + '\',\'item\',this.value)" onchange="bulkItem(\'' + id + '\',this)">';
+      cells = '<td>' + itemBox + '</td><td style="white-space:nowrap"><input type="text" class="amt" inputmode="numeric" maxlength="8" value="' + esc(r.amount) + '" oninput="bulkSet(\'' + id + '\',\'amount\',this.value)">円</td>';
+    }
+    return '<tr id="br_' + id + '" class="' + (done ? 'done' : r.on ? 'on' : '') + '">' +
+      '<td class="ck">' + (done ? (ms.some(function (ym) { return paidMonth(m.id, ym); }) ? '✓' : '－') : '<input type="checkbox"' + (r.on ? ' checked' : '') + ' onchange="bulkCheck(\'' + id + '\',this.checked)">') + '</td>' +
+      '<td class="nm" onclick="bulkToggle(\'' + id + '\')"><small>' + esc(m.no) + '</small>' + esc(m.name) + statusBadge(m) + '</td>' + cells + '</tr>';
+  }).join('');
+  $('bBody').innerHTML = (list.length ? '<table class="bulk"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' : '<div class="empty">当てはまる会員がいません。</div>') +
+    (bulk.kind === '用品' ? '<datalist id="bItems">' + info.items.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist>' : '') +
+    '<div class="phint" style="margin-top:8px">名前を押しても選べます。金額や内容を入れると、その人に自動で印が付きます。</div>';
+  bulkSum();
+}
+function bulkCheck(id, on) {
+  var r = bulk.rows[id]; r.on = on;
+  if (on && !r.amount) { var d = bulkDefault(findMember(id)); r.amount = d.amount; }
+  var tr = $('br_' + id); if (tr) tr.className = on ? 'on' : '';
+  if (on && tr) { var a = tr.querySelector('input.amt'); if (a && !a.value) a.value = r.amount; }
+  bulkSum();
+}
+function bulkToggle(id) {
+  var tr = $('br_' + id), cb = tr && tr.querySelector('input[type=checkbox]');
+  if (!cb) return;
+  cb.checked = !cb.checked; bulkCheck(id, cb.checked);
+}
+function bulkSet(id, k, v) {
+  var r = bulk.rows[id]; r[k] = v;
+  if (!r.on && String(v).trim()) { r.on = true; var tr = $('br_' + id); if (tr) { tr.className = 'on'; tr.querySelector('input[type=checkbox]').checked = true; } }
+  bulkSum();
+}
+function bulkItem(id, el) {
+  var a = lastAmount(bulk.kind, el.value), r = bulk.rows[id];
+  if (a && !r.amount) { r.amount = a; var tr = $('br_' + id); if (tr) tr.querySelector('input.amt').value = a; bulkSum(); }
+}
+function bulkPickDue() {
+  var n = 0;
+  bulkList().forEach(function (m) {
+    if (m.status !== '在籍') return;
+    var todo = bulkTodo(m).filter(function (ym) { return feeState(m, ym) !== 'off'; });
+    if (!todo.length) return;
+    var r = bulkRow(m); r.on = true; if (!r.amount) r.amount = bulkDefault(m).amount; n++;
+  });
+  renderBulkRows();
+  toast(n ? n + '人を選びました。払っていない人の印を外してください' : 'まだの人はいません');
+}
+function bulkClear() { Object.keys(bulk.rows).forEach(function (k) { bulk.rows[k].on = false; }); renderBulkRows(); }
+function bulkCount() {
+  var n = 0, sum = 0, cnt = 0;
+  if (!bulk) return { n: 0, sum: 0, cnt: 0 };
+  Object.keys(bulk.rows).forEach(function (id) {
+    var r = bulk.rows[id], m = findMember(id);
+    if (!r.on || !m) return;
+    var k = bulk.kind === '教費' ? bulkTodo(m).length : 1;
+    if (!k) return;
+    n++; cnt += k; sum += toAmount(r.amount) * k;
+  });
+  return { n: n, sum: sum, cnt: cnt };
+}
+function bulkSum() {
+  var c = bulkCount();
+  $('bSum').textContent = c.n ? c.n + '人' + (bulk.kind === '教費' && c.cnt > c.n ? '（' + c.cnt + 'か月分）' : '') + '　合計 ' + yen(c.sum) : 'まだ選ばれていません';
+}
+function saveBulk() {
+  bulk.date = $('bDate').value;
+  if (!bulk.date) { alert('受け取った日を入れてください。'); return; }
+  var list = [], bad = [];
+  Object.keys(bulk.rows).forEach(function (id) {
+    var r = bulk.rows[id], m = findMember(id);
+    if (!r.on || !m) return;
+    var a = toAmount(r.amount);
+    if (bulk.kind === '教費') {
+      var todo = bulkTodo(m);
+      if (!todo.length) return;
+      if (!a) { bad.push(m.name + '（金額）'); return; }
+      todo.forEach(function (ym) { list.push({ memberId: id, date: bulk.date, kind: '教費', month: ym, amount: a, memo: '' }); });
+    } else {
+      if (!a) { bad.push(m.name + '（金額）'); return; }
+      if ((bulk.kind === '用品' || bulk.kind === 'その他') && !String(r.item || '').trim()) { bad.push(m.name + '（' + (bulk.kind === '用品' ? '品名' : '内容') + '）'); return; }
+      list.push({ memberId: id, date: bulk.date, kind: bulk.kind, item: String(r.item || '').trim(), amount: a, memo: '' });
+    }
+  });
+  if (bad.length) { alert('次の人の入力が足りません：\n' + bad.join('\n')); return; }
+  if (!list.length) { alert('受け取った人に印を付けてください。'); return; }
+  var c = bulkCount();
+  if (!confirm(birthShort(bulk.date) + ' に受け取った ' + bulk.kind + '\n' + c.n + '人' + (c.cnt > c.n ? '（' + c.cnt + 'か月分）' : '') + '　合計 ' + yen(c.sum) + '\n\nこれで記録しますか？')) return;
+  busy(true);
+  call('addReceipts', list).then(loadAll).then(function () {
+    busy(false);
+    Object.keys(bulk.rows).forEach(function (k) { bulk.rows[k].on = false; if (bulk.kind !== '教費') { var d = bulkDefault(findMember(k) || {}); bulk.rows[k].item = d.item; bulk.rows[k].amount = d.amount; } });
+    renderBulk();
+    toast(c.n + '人分（' + yen(c.sum) + '）を記録しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== 教費の表（年度ごと） =====
+function goFee() {
+  if (!confirmLeave()) return;
+  viewing = null;
+  if (!$('feeDate').value) $('feeDate').value = todayStr();
+  show('vFee'); renderFee();
+}
+// 横にずらした位置をそのままにして描き直す
+function renderFeeKeep() {
+  var w = document.querySelector('#feeBody .feewrap'), x = w ? w.scrollLeft : 0;
+  renderFee();
+  w = document.querySelector('#feeBody .feewrap'); if (w) w.scrollLeft = x;
+}
+// ます目をタップ → すぐに受け取り済みにする（保存は後ろで。失敗したら元に戻す）
+function quickPay(mid, ym) {
+  var m = findMember(mid); if (!m) return;
+  var amt = toAmount(m.fee) || toAmount(info.defaultFee);
+  if (!amt) {
+    amt = toAmount(prompt(m.name + ' さんの「教費の月額」が入っていません。\n' + mLabel(ym) + '分の金額を入れてください（会員の「✏ 直す」で月額を入れておくと、次からはタップだけで済みます）。', ''));
+    if (!amt) return;
+  }
+  var date = $('feeDate').value || todayStr();
+  var tmp = { id: 'tmp' + Date.now() + Math.random(), memberId: m.id, no: m.no, name: m.name, date: date, kind: '教費', month: ym, item: '', amount: amt, memo: '', createdAt: '', pending: true };
+  receipts.push(tmp);
+  renderFeeKeep();
+  call('addReceipts', [{ memberId: m.id, date: date, kind: '教費', month: ym, amount: amt, memo: '' }]).then(function (res) {
+    var i = receipts.indexOf(tmp);
+    if (i >= 0) receipts.splice(i, 1, res[0]);
+    if (curView === 'vFee') renderFeeKeep();
+    toast('✓ ' + m.name + ' さん　' + mLabel(ym) + '分 ' + yen(amt));
+  }).catch(function (e) {
+    var i = receipts.indexOf(tmp);
+    if (i >= 0) receipts.splice(i, 1);
+    if (curView === 'vFee') renderFeeKeep();
+    showError(e);
+  });
+}
+function quickUndo(p) {
+  if (!confirm(p.name + ' さんの ' + mLabel(p.month) + '分（' + birthShort(p.date) + ' 受け取り・' + yen(p.amount) + '）を取り消して、「まだ」にもどしますか？')) return;
+  p.pending = true;
+  renderFeeKeep();
+  call('deleteReceipt', p.id).then(function () {
+    var i = receipts.indexOf(p);
+    if (i >= 0) receipts.splice(i, 1);
+    if (curView === 'vFee') renderFeeKeep();
+    toast(p.name + ' さん　' + mLabel(p.month) + '分を取り消しました');
+  }).catch(function (e) { p.pending = false; if (curView === 'vFee') renderFeeKeep(); showError(e); });
+}
+// その月の、その会員の様子：paid / off（入会前・退会後） / rest（休会中） / due（未納） / ''（これから）
+function feeState(m, ym) {
+  if (paidMonth(m.id, ym)) return 'paid';
+  if (m.joinDate && ym < ymOf(m.joinDate)) return 'off';
+  if (m.status === '退会' && (!m.leaveDate || ym > ymOf(m.leaveDate))) return 'off';
+  if (ym > thisYm()) return '';
+  if (m.status === '休会') return 'rest';
+  return 'due';
+}
+function feeRows(fy) {
+  var ms = fyMonths(fy);
+  return members.filter(function (m) {
+    var any = ms.some(function (ym) { return paidMonth(m.id, ym); });
+    if (any) return true;
+    if (m.joinDate && ymOf(m.joinDate) > ms[11]) return false;
+    if (m.status === '退会' && (!m.leaveDate || ymOf(m.leaveDate) < ms[0])) return false;
+    return true;
+  }).sort(function (a, b) {
+    var na = parseInt(a.no, 10), nb = parseInt(b.no, 10);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    return a.no < b.no ? -1 : a.no > b.no ? 1 : 0;
+  });
+}
+function renderFee() {
+  $('feeFy').textContent = fyLabel(curFy) + '（' + curFy + '年4月〜' + (curFy + 1) + '年3月）';
+  var ms = fyMonths(curFy), rows = feeRows(curFy), now = thisYm();
+  var cnt = ms.map(function () { return 0; }), sum = ms.map(function () { return 0; });
+  var unpaidNow = [];
+  var body = rows.map(function (m) {
+    var due = 0;
+    var cells = ms.map(function (ym, i) {
+      var st = feeState(m, ym), p = paidMonth(m.id, ym);
+      if (p) { cnt[i]++; sum[i] += p.amount; }
+      if (st === 'due') { due++; if (ym === now) unpaidNow.push(m); }
+      var txt = p && p.pending ? '…' : st === 'paid' ? '✓' : st === 'due' ? '未' : st === 'rest' ? '休' : '';
+      var tip = p && !p.pending ? esc(birthShort(p.date)) + ' 受け取り ' + yen(p.amount) + '（タップで取り消し）' : st === 'off' ? '' : 'タップで受け取り済みに';
+      return '<td class="c ' + (p && p.pending ? 'pend' : st || 'future') + '" title="' + tip + '"' + (st === 'off' ? '' : ' onclick="feeCell(\'' + esc(m.id) + '\',\'' + ym + '\')"') + '>' + txt + '</td>';
+    }).join('');
+    return '<tr><td class="nm"><small>' + esc(m.no) + '</small>' + esc(m.name) + statusBadge(m) + '</td>' + cells +
+      '<td style="color:' + (due ? 'var(--danger)' : 'var(--sub)') + ';font-weight:bold">' + (due ? due + 'か月' : '') + '</td></tr>';
+  }).join('');
+  var html = '';
+  if (curFy === fyOf(todayStr())) {
+    html += '<div class="unpaid">' + (unpaidNow.length ? '<b>' + mLabel(now) + '分がまだの人：' + unpaidNow.length + '人</b>　' + unpaidNow.map(function (m) {
+      return '<button class="btn small" title="タップで受け取り済みに" onclick="quickPay(\'' + esc(m.id) + '\',\'' + now + '\')">' + esc(m.name) + '</button>';
+    }).join('') + '<span style="color:var(--sub);font-size:13px">（名前をタップで受け取り済みに）</span>　<button class="btn small primary" onclick="goBulk({month:\'' + now + '\'})">🧾 まとめて受け取りを記録</button>' : '✅ ' + mLabel(now) + '分は、在籍中の全員から受け取りました。') + '</div>';
+  }
+  html += '<div class="legend"><span><b style="background:#f1f8f2"></b>✓ 受け取り済み</span><span><b style="background:#fdeceb"></b>未 まだ（今月まで）</span><span><b style="background:#fffaf0"></b>休 休会中</span><span><b style="background:#f4f4f4"></b>入会前・退会後</span></div><div style="font-size:14px;margin:0 0 8px">👆 ます目を<b>タップするだけで受け取り済み</b>になります（金額はその人の教費の月額、日付は上の「受け取った日」）。まちがえたら、もう一度タップで取り消し。</div>';
+  html += rows.length ? '<div class="feewrap"><table class="fee"><thead><tr><th style="text-align:left;padding-left:10px">会員</th>' + ms.map(function (ym) { return '<th>' + mLabel(ym) + '</th>'; }).join('') + '<th>未納</th></tr></thead><tbody>' + body + '</tbody>' +
+    '<tfoot><tr><td class="nm">受け取った人数</td>' + cnt.map(function (n) { return '<td>' + (n || '') + '</td>'; }).join('') + '<td></td></tr>' +
+    '<tr><td class="nm">合計</td>' + sum.map(function (n) { return '<td class="yen">' + (n ? n.toLocaleString() : '') + '</td>'; }).join('') + '<td class="yen">' + sum.reduce(function (a, b) { return a + b; }, 0).toLocaleString() + '</td></tr></tfoot></table></div>'
+    : '<div class="empty">この年度の会員がいません。</div>';
+  $('feeBody').innerHTML = html;
+}
+function feeCell(mid, ym) {
+  var p = paidMonth(mid, ym);
+  if (!p) { quickPay(mid, ym); return; }
+  if (p.pending) return;
+  quickUndo(p);
+}
+function printFee() {
+  var ms = fyMonths(curFy), rows = feeRows(curFy);
+  $('printArea').innerHTML = '<h1>' + esc((info.club ? info.club + '　' : '') + '教費の受け取り　' + fyLabel(curFy)) + '</h1>' +
+    '<div class="sub">' + todayStr().replace(/-/g, '/') + ' 現在　✓＝受け取り済み　未＝まだ　休＝休会中</div>' +
+    '<table><thead><tr><th>番号</th><th>氏名</th>' + ms.map(function (ym) { return '<th>' + mLabel(ym) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (m) {
+      return '<tr><td>' + esc(m.no) + '</td><td>' + esc(m.name) + (m.status !== '在籍' ? '（' + esc(m.status) + '）' : '') + '</td>' + ms.map(function (ym) {
+        var st = feeState(m, ym);
+        return '<td style="text-align:center">' + (st === 'paid' ? '✓' : st === 'due' ? '未' : st === 'rest' ? '休' : '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+  window.print();
+}
+
+// ===== 出納帳 =====
+function goLedger() {
+  if (!confirmLeave()) return;
+  viewing = null;
+  var opts = '<option value="">年度の全部</option>';
+  $('ledMonth').innerHTML = opts + fyMonths(curFy).map(function (ym) { return '<option value="' + ym.slice(5) + '">' + mLabel(ym) + '</option>'; }).join('');
+  show('vLedger'); renderLedger();
+}
+var KIND_CAT = { '教費': '教費', '入会金': '入会金', '認可料': '認可料（会員から）', '用品': '用品代', 'その他': 'その他（会員から）' };
+// 出納帳の行：手で書いたもの＋会員の入金（日付と種類ごとに1行にまとめる）
+function ledgerAll() {
+  var rows = ledger.map(function (e) { return { date: e.date, type: e.type, category: e.category, desc: e.desc, amount: e.amount, memo: e.memo, id: e.id, at: e.createdAt }; });
+  var groups = {};
+  receipts.forEach(function (r) {
+    var k = r.date + '|' + r.kind;
+    if (!groups[k]) { groups[k] = { date: r.date, type: '収入', category: KIND_CAT[r.kind] || r.kind, kind: r.kind, amount: 0, list: [], auto: true, at: '' }; rows.push(groups[k]); }
+    groups[k].amount += r.amount; groups[k].list.push(r);
+  });
+  rows.forEach(function (g) {
+    if (!g.auto) return;
+    var names = [];
+    g.list.forEach(function (r) { if (names.indexOf(r.name) < 0) names.push(r.name); });
+    g.desc = names.slice(0, 4).join('、') + (names.length > 4 ? ' ほか' : '') + '（' + names.length + '人' + (g.kind === '教費' && g.list.length > names.length ? '・' + g.list.length + 'か月分' : '') + '）';
+  });
+  rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.auto === b.auto ? (a.at < b.at ? -1 : 1) : a.auto ? 1 : -1); });
+  var bal = 0;
+  rows.forEach(function (r) { bal += r.type === '支出' ? -r.amount : r.amount; r.bal = bal; });
+  return rows;
+}
+var ledShown = [];
+function renderLedger() {
+  $('ledFy').textContent = fyLabel(curFy);
+  var mon = $('ledMonth').value;
+  var ms = fyMonths(curFy);
+  var from = mon ? ms.filter(function (ym) { return ym.slice(5) === mon; })[0] + '-01' : ms[0] + '-01';
+  var to = mon ? from.slice(0, 7) + '-31' : ms[11] + '-31';
+  var all = ledgerAll();
+  var before = all.filter(function (r) { return r.date < from; });
+  var carry = before.length ? before[before.length - 1].bal : 0;
+  var list = all.filter(function (r) { return r.date >= from && r.date <= to; });
+  ledShown = list;
+  var inc = 0, out = 0, byCat = { '収入': {}, '支出': {} };
+  list.forEach(function (r) {
+    if (r.type === '支出') out += r.amount; else inc += r.amount;
+    byCat[r.type][r.category] = (byCat[r.type][r.category] || 0) + r.amount;
+  });
+  var html = '<div class="sums">' +
+    '<div class="sum"><div class="l">' + (mon ? '前月まで' : '前年度まで') + 'の残高</div><div class="v">' + yen(carry) + '</div></div>' +
+    '<div class="sum in"><div class="l">収入</div><div class="v">' + yen(inc) + '</div></div>' +
+    '<div class="sum out"><div class="l">支出</div><div class="v">' + yen(out) + '</div></div>' +
+    '<div class="sum"><div class="l">残高</div><div class="v">' + yen(carry + inc - out) + '</div></div></div>';
+  if (!all.length) html += '<div class="unpaid" style="border-color:var(--line)">📒 使いはじめるときは、「＋ 収入」で科目「前年度からの繰越」にして、今の会のお金（残高）を入れてください。<br>会員から受け取った教費・入会金・認可料・用品代は、ここに自動で出ます（書かなくてよい）。</div>';
+  html += '<table class="led"><thead><tr><th>日付</th><th>科目</th><th>摘要</th><th class="yen">収入</th><th class="yen">支出</th><th class="yen">残高</th></tr></thead><tbody>' +
+    '<tr class="carry"><td></td><td colspan="4">' + (mon ? '前月から' : '前年度から') + 'の残高</td><td class="yen">' + carry.toLocaleString() + '</td></tr>' +
+    list.map(function (r, i) {
+      return '<tr class="r' + (r.auto ? ' autorow' : '') + '" onclick="ledgerRow(' + i + ')"><td style="white-space:nowrap">' + esc(birthShort(r.date).slice(5)) + '</td>' +
+        '<td>' + esc(r.category) + '</td><td class="desc">' + esc(r.desc) + (r.auto ? '<small>会員の入金から自動</small>' : r.memo ? '<small>' + esc(r.memo) + '</small>' : '') + '</td>' +
+        '<td class="yen in">' + (r.type === '収入' ? r.amount.toLocaleString() : '') + '</td><td class="yen out">' + (r.type === '支出' ? r.amount.toLocaleString() : '') + '</td>' +
+        '<td class="yen">' + r.bal.toLocaleString() + '</td></tr>';
+    }).join('') +
+    (list.length ? '' : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:20px">この期間の記録はありません。</td></tr>') +
+    '</tbody></table>';
+  var catTable = function (t) {
+    var ks = Object.keys(byCat[t]);
+    if (!ks.length) return '';
+    return '<table><thead><tr><th>' + t + 'の科目</th><th class="yen">合計</th></tr></thead><tbody>' + ks.sort(function (a, b) { return byCat[t][b] - byCat[t][a]; }).map(function (k) {
+      return '<tr><td>' + esc(k) + '</td><td class="yen">' + yen(byCat[t][k]) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  };
+  html += '<div class="cats">' + catTable('収入') + catTable('支出') + '</div>';
+  $('ledBody').innerHTML = html;
+}
+function ledgerRow(i) {
+  var r = ledShown[i]; if (!r) return;
+  if (!r.auto) { openLedger(ledger.filter(function (e) { return e.id === r.id; })[0]); return; }
+  openModal('<h3>' + esc(birthShort(r.date)) + '　' + esc(r.category) + '（会員の入金）</h3>' +
+    '<table class="ptable"><tbody>' + r.list.map(function (x) {
+      return '<tr><td>' + esc(x.no) + '</td><td>' + esc(x.name) + '</td><td>' + esc(receiptText(x)) + '</td><td class="yen">' + yen(x.amount) + '</td>' +
+        '<td class="px"><button class="linkbtn" onclick="deleteReceipt(\'' + esc(x.id) + '\')">消す</button></td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<div class="total">合計 ' + yen(r.amount) + '</div>' +
+    '<p style="color:var(--sub);font-size:13px">会員から受け取ったお金は、会員の画面か「💴 教費」で記録します。出納帳には自動で出ます。</p>' +
+    '<div class="btns"><button class="btn primary" onclick="closeModal()">閉じる</button></div>');
+}
+var le = null;
+function openLedger(e, type) {
+  le = e ? JSON.parse(JSON.stringify(e)) : { id: '', type: type || '支出', date: todayStr(), category: '', desc: '', amount: '', memo: '' };
+  renderLedgerModal();
+}
+function setLedType(t) { readLedger(); le.type = t; le.category = ''; renderLedgerModal(); }
+function readLedger() {
+  if (!$('lDate')) return;
+  le.date = $('lDate').value; le.category = $('lCat').value; le.desc = $('lDesc').value; le.amount = $('lAmount').value; le.memo = $('lMemo').value;
+}
+function renderLedgerModal() {
+  var cats = le.type === '支出' ? info.expenseCats : info.incomeCats;
+  openModal('<h3>📒 ' + (le.id ? '出納帳の記録を直す' : '出納帳に書く') + '</h3>' +
+    '<div class="field"><div class="seg"><button class="' + (le.type === '収入' ? 'on' : '') + '" onclick="setLedType(\'収入\')">収入</button><button class="' + (le.type === '支出' ? 'on' : '') + '" onclick="setLedType(\'支出\')">支出</button></div>' +
+    (le.type === '収入' ? '<div class="hint">会員からの教費・入会金・認可料・用品代は、ここではなく会員の画面で記録します（自動で出納帳に出ます）。</div>' : '') + '</div>' +
+    '<div class="field"><label for="lDate">日付</label><input type="date" id="lDate" value="' + esc(le.date) + '"></div>' +
+    '<div class="field"><label for="lCat">科目</label><input type="text" id="lCat" list="catList" maxlength="40" style="width:240px" value="' + esc(le.category) + '" placeholder="選ぶか、書く">' +
+      '<datalist id="catList">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '<div class="seg" style="margin-top:6px">' + cats.map(function (c) { return '<button class="' + (le.category === c ? 'on' : '') + '" style="font-size:13px;padding:3px 9px" onclick="$(\'lCat\').value=\'' + esc(c) + '\';readLedger();renderLedgerModal()">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+    '<div class="field"><label for="lDesc">摘要（何のお金か）</label><input type="text" id="lDesc" maxlength="200" style="width:100%" value="' + esc(le.desc) + '" placeholder="例：12月分の体育館使用料"></div>' +
+    '<div class="field"><label for="lAmount">金額</label><input type="text" id="lAmount" inputmode="numeric" maxlength="8" style="width:140px" value="' + esc(le.amount) + '"> 円</div>' +
+    '<div class="field"><label for="lMemo">メモ</label><input type="text" id="lMemo" maxlength="500" style="width:100%" value="' + esc(le.memo) + '" placeholder="例：領収書あり、だれが払ったか など"></div>' +
+    '<div class="btns">' + (le.id ? '<button class="btn danger" style="margin-right:auto" onclick="deleteLedger()">🗑 消す</button>' : '') +
+    '<button class="btn" onclick="closeModal()">やめる</button><button class="btn primary" onclick="saveLedger()">保存する</button></div>');
+}
+function saveLedger() {
+  readLedger();
+  var v = { id: le.id, type: le.type, date: le.date, category: le.category.trim(), desc: le.desc.trim(), amount: toAmount(le.amount), memo: le.memo };
+  if (!v.date) { alert('日付を入れてください。'); return; }
+  if (!v.category) { alert('科目を選ぶか書いてください。'); $('lCat').focus(); return; }
+  if (!v.amount) { alert('金額を数字で入れてください。'); $('lAmount').focus(); return; }
+  busy(true);
+  call('saveLedger', v).then(loadAll).then(function () {
+    busy(false); closeModal();
+    if (fyOf(v.date) !== curFy) { curFy = fyOf(v.date); goLedger(); } else renderLedger();
+    toast(v.type + ' ' + yen(v.amount) + ' を書きました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function deleteLedger() {
+  if (!le || !le.id || !confirm('この記録（' + le.category + '　' + yen(toAmount(le.amount)) + '）を消します。よろしいですか？\n（スプレッドシートの「削除したお金の記録」に控えが残ります）')) return;
+  busy(true);
+  call('deleteLedger', le.id).then(loadAll).then(function () {
+    busy(false); closeModal(); renderLedger(); toast('消しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function printLedger() {
+  var mon = $('ledMonth').value;
+  var rows = Array.prototype.map.call(document.querySelectorAll('#ledBody table.led tr'), function (tr) { return tr.outerHTML.replace(/ onclick="[^"]*"/g, ''); }).join('');
+  $('printArea').innerHTML = '<h1>' + esc((info.club ? info.club + '　' : '') + '出納帳　' + fyLabel(curFy) + (mon ? '　' + +mon + '月' : '')) + '</h1>' +
+    '<div class="sub">' + todayStr().replace(/-/g, '/') + ' 印刷</div><table>' + rows + '</table>' +
+    '<div class="cats" style="margin-top:8px">' + $('ledBody').querySelector('.cats').innerHTML + '</div>';
+  window.print();
+}
+
+// ===== 登録・直す =====
+function newMember() {
+  if (!confirmLeave()) return;
+  editing = {};
+  fillForm({ no: '', rank: '', status: '在籍', joinDate: todayStr(), fee: info.defaultFee || '' });
+  $('noHint').textContent = '会の登録番号を入れてください。';
+  $('editTitle').textContent = '＋ 会員を登録';
+  $('deleteRow').classList.add('hidden');
+  show('vEdit');
+  $('fNo').focus();
+}
+function editMember(m) {
+  if (!m) return;
+  editing = m;
+  fillForm(m);
+  $('noHint').textContent = '';
+  $('editTitle').textContent = '✏ ' + m.name + ' さんを直す';
+  $('deleteRow').classList.remove('hidden');
+  show('vEdit');
+}
+var FORM = { no: 'fNo', name: 'fName', kana: 'fKana', fee: 'fFee', birth: 'fBirth', zip: 'fZip', address: 'fAddress', tel: 'fTel', guardian: 'fGuardian', joinDate: 'fJoin', leaveDate: 'fLeave', memo: 'fMemo' };
+function fillForm(v) {
+  Object.keys(FORM).forEach(function (k) { $(FORM[k]).value = v[k] || ''; });
+  $('fRank').innerHTML = rankOptions(v.rank || '');
+  $('fStatus').value = v.status || '在籍';
+  showLeave();
+  showAutoAge();
+  dirty = false;
+}
+// 退会のときだけ退会日の欄を出す（はじめて退会にしたときは今日を入れる）
+function showLeave() {
+  var out = $('fStatus').value === '退会';
+  $('leaveField').classList.toggle('hidden', !out);
+  if (out && !$('fLeave').value) $('fLeave').value = todayStr();
+}
+$('fStatus').addEventListener('change', showLeave);
+function collect() {
+  var v = { id: editing && editing.id || '', updatedAt: editing && editing.updatedAt || '', rank: $('fRank').value, status: $('fStatus').value };
+  Object.keys(FORM).forEach(function (k) { v[k] = $(FORM[k]).value.trim(); });
+  return v;
+}
+function showAutoAge() {
+  var b = $('fBirth').value, a = ageOf(b), g = gradeOf(b);
+  $('autoAge').innerHTML = b && a != null ? '<b>' + a + '歳</b><span class="grade">' + esc(gradeLong(g)) + '</span>' : '';
+}
+$('fBirth').addEventListener('input', showAutoAge);
+$('fBirth').addEventListener('change', showAutoAge);
+function markDirty() { dirty = true; }
+['fNo', 'fName', 'fKana', 'fBirth', 'fZip', 'fAddress', 'fTel', 'fRank', 'fMemo', 'fStatus', 'fGuardian', 'fJoin', 'fLeave'].forEach(function (id) {
+  $(id).addEventListener('input', markDirty);
+  $(id).addEventListener('change', markDirty);
+});
+function confirmLeave() {
+  if (!dirty) return true;
+  if (!confirm('保存していない入力があります。保存せずに移りますか？')) return false;
+  dirty = false;
+  return true;
+}
+window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+function cancelEdit() {
+  if (!confirmLeave()) return;
+  var m = editing && editing.id ? findMember(editing.id) : null;
+  if (m) openView(m); else goList();
+}
+
+function saveMember(force) {
+  var v = collect();
+  var miss = [];
+  if (!v.no) miss.push(['登録番号', 'fNo']);
+  if (!v.name) miss.push(['氏名', 'fName']);
+  if (miss.length) { alert(miss.map(function (m) { return m[0]; }).join('・') + 'を入れてください。'); $(miss[0][1]).focus(); return; }
+  if (v.fee && !toAmount(v.fee)) { alert('教費の月額は数字で入れてください（例：5000）。'); $('fFee').focus(); return; }
+  if (v.fee) v.fee = toAmount(v.fee);
+  if (v.birth && ageOf(v.birth) == null) { alert('生年月日が今日より後になっています。'); $('fBirth').focus(); return; }
+  var dup = members.filter(function (m) { return m.no === v.no && m.id !== v.id; })[0];
+  if (dup) { alert('登録番号「' + v.no + '」は、もう ' + dup.name + ' さんが使っています。'); $('fNo').focus(); return; }
+  var isNew = !v.id;
+  busy(true);
+  call('saveMember', v, !!force).then(function (saved) {
+    dirty = false;
+    return loadAll().then(function () {
+      busy(false);
+      openView(findMember(saved.id) || saved);
+      toast(isNew ? '登録しました' : '保存しました');
+    });
+  }).catch(function (e) {
+    busy(false);
+    var m = e.message || '';
+    if (m.indexOf('CONFLICT|') === 0) {
+      if (confirm(m.slice(9) + '\n\nあなたの内容で上書きしますか？')) saveMember(true);
+      return;
+    }
+    showError(e);
+  });
+}
+function deleteCurrent() {
+  if (!editing || !editing.id) return;
+  if (!confirm(editing.name + ' さんを名簿から消します。\n（やめた人は消さずに「在籍」を「退会」にすると、名簿に残せます）\n\n一覧から消えます（スプレッドシートの「削除した会員」シートに控えが残ります）。よろしいですか？')) return;
+  busy(true);
+  call('deleteMember', editing.id).then(loadAll).then(function () {
+    busy(false);
+    dirty = false;
+    goList(true);
+    toast('名簿から消しました');
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== 見本モード（この端末の中だけ） =====
+var DEMO_STORE = 'meibo_demo_db3';
+var DEMO_RANKS = ['無級', '10級', '9級', '8級', '7級', '6級', '5級', '4級', '3級', '2級', '1級', '初段', '二段', '三段', '四段', '五段', '六段', '七段', '八段', '九段', '十段'];
+function demoDb() {
+  var db = null;
+  try { db = JSON.parse(store(DEMO_STORE) || 'null'); } catch (e) {}
+  if (db) return db;
+  var y = new Date().getFullYear();
+  var mk = function (no, name, kana, birth, rank, tel, addr) {
+    var kid = birth && +birth.slice(0, 4) > y - 19;
+    return { id: 'M' + no, no: no, name: name, kana: kana, status: '在籍', birth: birth, zip: '430-0000', address: addr, tel: tel, rank: rank, fee: kid ? 5000 : 6000,
+      guardian: kid ? name.split(' ')[0] + ' 保護者' : '', joinDate: (y - 2) + '-04-10', leaveDate: '', memo: '', createdAt: '2026/12/07 10:00:00', updatedAt: '2026/12/07 10:00:00' };
+  };
+  var pr = function (i, mid, date, rank, memo) { return { id: 'P' + i, memberId: mid, date: date, rank: rank, memo: memo || '', createdAt: '2026/12/07 10:00:0' + i }; };
+  db = {
+    info: { club: '総合武道兜心会 浜松無限塾（見本）', ranks: DEMO_RANKS, defaultFee: 5000, kinds: ['教費', '入会金', '認可料', '用品', 'その他'],
+      items: ['道着', '帯', 'ゼッケン', '拳サポーター', 'すねサポーター', 'ヘッドギア', 'ファウルカップ', 'マウスピース'],
+      incomeCats: ['前年度からの繰越', '大会参加費', '寄付・協賛', '雑収入'],
+      expenseCats: ['会場費', '用品の仕入れ', '認可料の納付', '大会・審査会', '消耗品', '通信・印刷', '交通費', '雑費'] },
+    promos: [
+      pr(1, 'M2', (y - 2) + '-07-20', '3級', '夏の審査会'), pr(2, 'M2', (y - 1) + '-01-25', '2級', '冬の審査会'), pr(3, 'M2', (y - 1) + '-07-19', '1級', '夏の審査会'),
+      pr(4, 'M5', (y - 1) + '-12-14', '初段', '昇段審査')
+    ],
+    members: [
+      mk('1', '山田 太郎', 'やまだ たろう', '1975-05-12', '五段', '090-1111-2222', '静岡県浜松市中央区○○町1-2-3'),
+      mk('2', '鈴木 花子', 'すずき はなこ', (y - 12) + '-08-03', '1級', '080-3333-4444', '静岡県浜松市中央区△△町4-5'),
+      mk('3', '佐藤 健', 'さとう けん', (y - 8) + '-04-01', '7級', '053-000-1111', '静岡県浜松市中央区□□町6'),
+      mk('4', '田中 ゆい', 'たなか ゆい', (y - 8) + '-04-02', '8級', '090-5555-6666', '静岡県浜松市東区◇◇町7-8'),
+      mk('5', '高橋 大輔', 'たかはし だいすけ', (y - 15) + '-11-20', '初段', '070-7777-8888', '静岡県浜松市中央区○○町9'),
+      mk('6', '伊藤 さくら', 'いとう さくら', (y - 5) + '-02-14', '無級', '090-9999-0000', '静岡県浜松市中央区△△町10'),
+      mk('7', '渡辺 翔', 'わたなべ しょう', (y - 17) + '-06-30', '二段', '080-1212-3434', '静岡県磐田市○○1-1'),
+      mk('8', '中村 あおい', 'なかむら あおい', '', '', '', '')
+    ]
+  };
+  db.members[5].status = '休会';
+  // 入金と出納帳の見本（今年度の4月から先月までは、ほとんどの人が払っている）
+  var fy0 = fyOf(todayStr()), rid = 0;
+  db.receipts = []; db.ledger = [];
+  var pay = function (m, date, kind, month, item, amount) {
+    db.receipts.push({ id: 'Y' + (++rid), memberId: m.id, no: m.no, name: m.name, date: date, kind: kind, month: month, item: item, amount: amount, memo: '', createdAt: date.replace(/-/g, '/') + ' 10:00:' + ('0' + rid % 60).slice(-2) });
+  };
+  fyMonths(fy0).forEach(function (ym) {
+    if (ym >= thisYm()) return;
+    db.members.forEach(function (m, i) {
+      if (m.status !== '在籍' || !m.fee || (i === 2 && ym > fyMonths(fy0)[5])) return;   // 佐藤さんは10月から未納
+      pay(m, ym + '-0' + (1 + i % 5), '教費', ym, '', m.fee);
+    });
+  });
+  pay(db.members[2], fy0 + '-07-15', '用品', '', '道着 2号', 7500);
+  pay(db.members[1], fy0 + '-07-19', '認可料', '', '1級', 3000);
+  var led = function (i, date, type, cat, desc, amount) { db.ledger.push({ id: 'L' + i, date: date, type: type, category: cat, desc: desc, amount: amount, memo: '', createdAt: date.replace(/-/g, '/') + ' 12:00:00', updatedAt: '' }); };
+  led(1, fy0 + '-04-01', '収入', '前年度からの繰越', '前年度の残り', 85000);
+  fyMonths(fy0).forEach(function (ym, i) { if (ym < thisYm()) led(10 + i, ym + '-25', '支出', '会場費', mLabel(ym) + '分の体育館使用料', 12000); });
+  led(2, fy0 + '-07-10', '支出', '用品の仕入れ', '道着 3着', 19800);
+  led(3, fy0 + '-07-25', '支出', '認可料の納付', '夏の審査 認可料（本部へ）', 9000);
+  db.members.push(Object.assign(mk('9', '小林 蓮', 'こばやし れん', (y - 14) + '-09-09', '4級', '090-2468-1357', '静岡県浜松市中央区○○町11'), { status: '退会', leaveDate: (y - 1) + '-03-31' }));
+  store(DEMO_STORE, JSON.stringify(db));
+  return db;
+}
+function demoSave(db) { store(DEMO_STORE, JSON.stringify(db)); }
+function demoNow() { var x = new Date(); var z = function (n) { return ('0' + n).slice(-2); }; return x.getFullYear() + '/' + z(x.getMonth() + 1) + '/' + z(x.getDate()) + ' ' + z(x.getHours()) + ':' + z(x.getMinutes()) + ':' + z(x.getSeconds()); }
+var demoApi = {
+  hello: function () { return demoDb().info; },
+  listMembers: function () { return demoDb().members; },
+  saveMember: function (v, force) {
+    var db = demoDb(), now = demoNow();
+    var dup = db.members.filter(function (x) { return x.no === v.no && x.id !== v.id; })[0];
+    if (dup) throw new Error('登録番号「' + v.no + '」は、もう ' + dup.name + ' さんが使っています。');
+    var keys = ['no', 'name', 'kana', 'status', 'birth', 'zip', 'address', 'tel', 'rank', 'fee', 'guardian', 'joinDate', 'leaveDate', 'memo'];
+    if (v.status !== '退会') v.leaveDate = '';
+    if (v.id) {
+      var old = db.members.filter(function (x) { return x.id === v.id; })[0];
+      if (!old) throw new Error('この会員は、ほかの人が消したようです。');
+      if (!force && v.updatedAt !== old.updatedAt) throw new Error('CONFLICT|ほかの端末でこの会員が直されています。');
+      keys.forEach(function (k) { old[k] = v[k]; }); old.updatedAt = now;
+      demoSave(db); return old;
+    }
+    var m = { id: 'M' + Date.now(), createdAt: now, updatedAt: now };
+    keys.forEach(function (k) { m[k] = v[k]; });
+    db.members.push(m); demoSave(db); return m;
+  },
+  deleteMember: function (id) { var db = demoDb(); db.members = db.members.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  listPromos: function () { return demoDb().promos; },
+  addPromo: function (v) {
+    var db = demoDb();
+    var m = db.members.filter(function (x) { return x.id === v.memberId; })[0];
+    if (!m) throw new Error('この会員は、名簿にいません。');
+    var newest = db.promos.filter(function (p) { return p.memberId === m.id; }).every(function (p) { return p.date <= v.date; });
+    var rec = { id: 'P' + Date.now(), memberId: m.id, no: m.no, name: m.name, date: v.date, rank: v.rank, memo: v.memo, createdAt: demoNow() };
+    db.promos.push(rec);
+    var changed = newest && m.rank !== v.rank;
+    if (changed) { m.rank = v.rank; m.updatedAt = demoNow(); }
+    demoSave(db); return { promo: rec, rankChanged: changed };
+  },
+  deletePromo: function (id) { var db = demoDb(); db.promos = db.promos.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  listReceipts: function () { return demoDb().receipts; },
+  addReceipts: function (list) {
+    var db = demoDb(), now = demoNow();
+    var out = list.map(function (v, i) {
+      var m = db.members.filter(function (x) { return x.id === v.memberId; })[0];
+      if (v.kind === '教費' && db.receipts.some(function (r) { return r.memberId === m.id && r.kind === '教費' && r.month === v.month; })) throw new Error(m.name + ' さんの ' + v.month + ' の教費は、もう記録してあります。');
+      return { id: 'Y' + Date.now() + i, memberId: m.id, no: m.no, name: m.name, date: v.date, kind: v.kind, month: v.month || '', item: v.item || '', amount: v.amount, memo: v.memo || '', createdAt: now };
+    });
+    db.receipts = db.receipts.concat(out); demoSave(db); return out;
+  },
+  deleteReceipt: function (id) { var db = demoDb(); db.receipts = db.receipts.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  listLedger: function () { return demoDb().ledger; },
+  saveLedger: function (v) {
+    var db = demoDb(), now = demoNow();
+    if (v.id) { var old = db.ledger.filter(function (x) { return x.id === v.id; })[0]; Object.assign(old, v, { updatedAt: now }); demoSave(db); return old; }
+    var e = Object.assign({}, v, { id: 'L' + Date.now(), createdAt: now, updatedAt: now });
+    db.ledger.push(e); demoSave(db); return e;
+  },
+  deleteLedger: function (id) { var db = demoDb(); db.ledger = db.ledger.filter(function (x) { return x.id !== id; }); demoSave(db); return true; }
+};
+
+// ===== はじめ =====
+(function () {
+  if (DEMO) {
+    $('demoBand').classList.remove('hidden');
+    appKey = 'demo';
+    start();
+    return;
+  }
+  var k = store(KEY_STORE);
+  if (k) { appKey = k; start(); } else showLogin('');
+})();
+</script>
+</body>
+</html>
