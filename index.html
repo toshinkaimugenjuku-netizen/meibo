@@ -663,7 +663,10 @@ function rankIndex(r) { var i = info.ranks.indexOf(r); return i < 0 ? -1 : i; }
 function isDan(r) { return /段/.test(r || ''); }
 function rankBadge(r) {
   if (!r) return '<span class="rank none">—</span>';
-  return '<span class="rank' + (isDan(r) ? ' dan' : '') + '">' + esc(r) + '</span>';
+  // 10級〜参段は、級・段の表と同じ色
+  var k = rankKey(r), b = BELT.filter(function (x) { return x[0] === k; })[0];
+  var st = b ? ' style="background:' + b[2] + ';color:' + b[3] + '"' : '';
+  return '<span class="rank' + (isDan(r) ? ' dan' : '') + '"' + st + '>' + esc(r) + '</span>';
 }
 function rankOptions(sel) {
   var list = info.ranks.slice();
@@ -1019,7 +1022,7 @@ function renderExamBox() {
   $('examBox').innerHTML = '<details class="exam"' + (list.length <= 12 ? ' open' : '') + '><summary>🥋 次の級を受験できる人 <b>' + list.length + '人</b></summary><div class="examlist">' +
     list.map(function (x) {
       return '<button class="btn small" onclick="openView(findMember(\'' + esc(x.m.id) + '\'))">' + esc(x.m.name) +
-        ' <span class="ex">' + esc(x.e.now) + '→' + esc(x.e.next) + '</span></button>';
+        ' <span class="ex">' + rankBadge(x.e.now) + '→' + rankBadge(x.e.next) + '</span></button>';
     }).join('') + '</div><div class="phint">今の級に合格した日から' + EXAM_MONTHS + 'か月たった人です（会員のページの「級・段の表」に合格日が入っている人だけ）。次の級に合格したら、表に日付を入れると消えます。</div></details>';
 }
 
