@@ -199,6 +199,19 @@ table.belt td.pending, .ptable tr.pending td { background: #fff3c4; }
 .kind.k認可料 { background: #fff3e0; color: #e65100; }
 .kind.k用品 { background: #e8f5e9; color: #2e7d32; }
 
+.money .mst { font-size: 14px; padding: 2px 7px; margin: 2px; }
+.mbox { background: #f6f8f6; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.madd { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.mgrp { margin: 10px 0; }
+.mgrp .mh, .mgrp > summary { font-weight: bold; font-size: 15px; padding: 4px 0; }
+.mgrp > summary { cursor: pointer; }
+.mgrp > summary small, .mgrp .mh small { font-weight: normal; color: var(--sub); }
+
+/* お金の一覧 */
+table.led td small.s { display: block; font-size: 12px; color: var(--sub); white-space: normal; font-weight: normal; }
+table.led td small.s b { color: var(--danger); }
+table.led tfoot td { font-weight: bold; background: #f6f8f6; }
+
 /* まとめて受け取り */
 .bulkhead { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 2px; margin-bottom: 12px; }
 .bulkhead .field input[type=date] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
@@ -311,7 +324,7 @@ table.led td.desc small { color: var(--sub); display: block; }
   <span class="club" id="clubName"></span>
   <nav class="nav hidden" id="nav">
     <button data-v="vList" onclick="goList()">👥 名簿</button>
-    <button data-v="vBulk" onclick="goBulk()">🧾 受け取り</button>
+    <button data-v="vMoney" onclick="goMoney()">💰 お金の一覧</button>
     <button data-v="vFee" onclick="goFee()">💴 教費</button>
     <button data-v="vLedger" onclick="goLedger()">📒 出納帳</button>
   </nav>
@@ -360,7 +373,7 @@ table.led td.desc small { color: var(--sub); display: block; }
 <!-- 見る -->
 <div id="vView" class="wrap hidden">
   <div class="view-head">
-    <button class="btn" onclick="goList()">← 一覧に戻る</button>
+    <button class="btn" id="backBtn" onclick="goBack()">← 一覧に戻る</button>
     <span class="spacer"></span>
     <button class="btn primary" onclick="editMember(viewing)">✏ 直す</button>
   </div>
@@ -467,6 +480,10 @@ table.led td.desc small { color: var(--sub); display: block; }
 
 <!-- まとめて受け取り -->
 <div id="vBulk" class="wrap hidden">
+  <div class="view-head"><button class="btn" onclick="goMoney()">← お金の一覧に戻る</button></div>
+  <div class="unpaid" style="border-color:var(--line);line-height:1.8">🧾 <b style="color:inherit">同じ日に、何人分もまとめて受け取ったときに使う画面です。</b><br>
+    ① 種類を選ぶ　② 受け取った日　③（教費なら）何月分か　④ 下の表で、受け取った人に ☑（金額・品名も）　⑤ いちばん下の「記録する」<br>
+    <span style="color:var(--sub)">1人分だけのときは、会員のページの「💴 お金の記録」から記録するほうがかんたんです。教費は「💴 教費」の表のます目を押すだけでも記録できます。</span></div>
   <div class="bulkhead">
     <div class="field"><label>種類</label><div class="seg" id="bKinds"></div></div>
     <div class="field"><label for="bDate">受け取った日</label><input type="date" id="bDate" onchange="bulk.date=this.value"></div>
@@ -482,6 +499,26 @@ table.led td.desc small { color: var(--sub); display: block; }
     <span id="bSum" style="font-weight:bold"></span>
     <button class="btn primary" onclick="saveBulk()">記録する</button>
   </div>
+</div>
+
+<!-- お金の一覧 -->
+<div id="vMoney" class="wrap wide hidden">
+  <div class="tools">
+    <button class="btn small" onclick="moveFy(-1)">◀</button>
+    <b id="monFy" class="fy"></b>
+    <button class="btn small" onclick="moveFy(1)">▶</button>
+    <div class="seg" id="monMode"></div>
+    <span class="spacer"></span>
+    <button class="btn small primary" onclick="goBulk()">🧾<span class="hide-sp"> 何人分か</span>まとめて記録</button>
+    <button class="btn small" onclick="printMoney()">🖨<span class="hide-sp"> 印刷</span></button>
+  </div>
+  <div class="tools">
+    <input type="search" id="monQ" placeholder="🔍 名前・番号で絞る" oninput="renderMoney()" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--line);border-radius:8px">
+    <select id="monKind" onchange="renderMoney()"></select>
+    <select id="monMonth" onchange="renderMoney()"></select>
+    <label id="monAllBox" style="font-size:14px;white-space:nowrap"><input type="checkbox" id="monAll" onchange="renderMoney()"> 休会・退会の人も出す</label>
+  </div>
+  <div id="monBody"></div>
 </div>
 
 <!-- 教費の表 -->
@@ -687,14 +724,16 @@ function rankOptions(sel) {
 
 // ===== 画面の切り替え =====
 var curView = '';
+var viewFrom = 'vList';   // 会員のページをどこから開いたか（戻るボタンの行き先）
+function goBack() { if (viewFrom === 'vMoney') goMoney(); else goList(); }
 function show(view, keepScroll) {
-  ['vLogin', 'vList', 'vView', 'vEdit', 'vFee', 'vLedger', 'vBulk'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+  ['vLogin', 'vList', 'vView', 'vEdit', 'vFee', 'vLedger', 'vBulk', 'vMoney'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
   var inside = view !== 'vLogin';
   curView = view;
   $('logoutBtn').classList.toggle('hidden', !inside || DEMO);
   $('newBtn').classList.toggle('hidden', !(view === 'vList' || view === 'vView'));
   $('nav').classList.toggle('hidden', !inside || view === 'vEdit');
-  var tab = view === 'vView' ? 'vList' : view;
+  var tab = view === 'vView' ? viewFrom : view === 'vBulk' ? 'vMoney' : view;
   Array.prototype.forEach.call($('nav').children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === tab); });
   if (!keepScroll) window.scrollTo(0, 0);
 }
@@ -757,6 +796,7 @@ function loadAll() {
 }
 function rerender() {
   if (curView === 'vBulk') renderBulk();
+  else if (curView === 'vMoney') renderMoney();
   else if (curView === 'vFee') renderFee();
   else if (curView === 'vLedger') renderLedger();
   else if (curView === 'vView' && viewing && findMember(viewing.id)) openView(findMember(viewing.id), true);
@@ -774,7 +814,7 @@ function reload(manual) {
 // ===== 一覧・探す =====
 function goList(fresh) {
   if (!confirmLeave()) return;
-  viewing = null; editing = null;
+  viewing = null; editing = null; viewFrom = 'vList';
   show('vList');
   renderFilters();
   renderList();
@@ -941,6 +981,7 @@ function openView(m, keepScroll) {
   if (!(viewing && viewing.id === m.id && curView === 'vView') && !confirmLeave()) return;
   viewing = m; editing = null;
   beltSel = -1; awardEditing = '';
+  $('backBtn').textContent = viewFrom === 'vMoney' ? '← お金の一覧に戻る' : '← 一覧に戻る';
   m = withPending(m);   // まだ保存していない変更も表に出す
   var pc = pendCount();
   $('pendBar').classList.toggle('hidden', !pc);
@@ -1278,7 +1319,7 @@ function fyLabel(fy) { return fy + '年度'; }
 function mLabel(ym) { return +ym.slice(5, 7) + '月'; }
 function ymLong(ym) { return ym ? ym.slice(0, 4) + '年' + +ym.slice(5, 7) + '月' : ''; }
 var curFy = fyOf(todayStr());
-function moveFy(d) { curFy += d; if (curView === 'vFee') renderFee(); else renderLedger(); }
+function moveFy(d) { curFy += d; if (curView === 'vFee') renderFee(); else if (curView === 'vMoney') renderMoney(); else renderLedger(); }
 function closeModal() { $('modal').classList.add('hidden'); }
 function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); }
 function kindBadge(k) { return '<span class="kind k' + esc(k) + '">' + esc(k) + '</span>'; }
@@ -1290,19 +1331,43 @@ function paidMonth(mid, ym) { return receipts.filter(function (r) { return r.mem
 function receiptText(r) { return r.kind === '教費' ? ymLong(r.month) + '分' : r.item; }
 
 // ===== 会員の画面：お金の記録 =====
+function sumOf(list) { return list.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0); }
 function moneySection(m) {
-  var list = receiptsOf(m), fy = fyOf(todayStr()), now = thisYm();
+  var list = receiptsOf(m), fy = fyOf(todayStr()), id = esc(m.id), due = 0;
+  // 今年度の教費（月を押すと、その月の受け取りを記録）
   var strip = fyMonths(fy).map(function (ym) {
-    var p = paidMonth(m.id, ym);
-    return '<span class="kind" style="' + (p ? 'background:#e8f5e9;color:#2e7d32' : ym <= now ? 'background:#fdeceb;color:#b4443a' : 'background:#f4f4f4;color:#aaa') + '" title="' + (p ? '受け取り ' + esc(p.date) : '') + '">' + mLabel(ym) + (p ? '✓' : '') + '</span>';
-  }).join(' ');
-  return '<div class="money"><h2>💴 お金の記録<span class="spacer"></span><button class="btn primary small" onclick="openReceipt(\'' + esc(m.id) + '\')">＋ 受け取りを記録</button></h2>' +
-    '<div style="font-size:14px;margin-bottom:8px"><b>' + fyLabel(fy) + 'の教費：</b> ' + strip + '</div>' +
-    (list.length ? '<table class="ptable"><tbody>' + list.map(function (r) {
-      return '<tr><td class="pd">' + esc(birthShort(r.date)) + '</td><td>' + kindBadge(r.kind) + '</td><td>' + esc(receiptText(r)) +
-        (r.memo ? ' <span style="color:var(--sub);font-size:13px">' + esc(r.memo) + '</span>' : '') + '</td>' +
-        '<td class="yen">' + yen(r.amount) + '</td><td class="px"><button class="linkbtn" onclick="deleteReceipt(\'' + esc(r.id) + '\')">消す</button></td></tr>';
-    }).join('') + '</tbody></table>' : '<div class="pnone">まだ記録はありません。</div>') + '</div>';
+    var p = paidMonth(m.id, ym), st = feeState(m, ym), can = !p && st !== 'off';
+    if (st === 'due') due++;
+    return '<span class="mst ' + (p ? 'p' : st === 'due' ? 'd' : 'f') + '"' +
+      (can ? ' style="cursor:pointer" onclick="openReceipt(\'' + id + '\',{month:\'' + ym + '\'})"' : '') +
+      ' title="' + (p ? esc(birthShort(p.date)) + ' 受け取り ' + yen(p.amount) : can ? '押すと受け取りを記録' : '') + '">' +
+      mLabel(ym) + (p ? '✓' : st === 'due' ? '未' : st === 'rest' ? '休' : '') + '</span>';
+  }).join('');
+  var fyList = list.filter(function (r) { return fyOf(r.date) === fy; });
+  var row = function (r) {
+    return '<tr><td class="pd">' + esc(birthShort(r.date)) + '</td><td>' + esc(receiptText(r)) +
+      (r.memo ? ' <span style="color:var(--sub);font-size:13px">' + esc(r.memo) + '</span>' : '') + '</td>' +
+      '<td class="yen">' + yen(r.amount) + '</td><td class="px"><button class="linkbtn" onclick="deleteReceipt(\'' + esc(r.id) + '\')">消す</button></td></tr>';
+  };
+  // 種類ごとにまとめる（教費は数が多いので、たたんでおく）
+  var groups = uniq(info.kinds.concat(list.map(function (r) { return r.kind; }))).map(function (k) {
+    var rs = list.filter(function (r) { return r.kind === k; });
+    if (!rs.length) return '';
+    var head = kindBadge(k) + '　' + rs.length + '件　' + yen(sumOf(rs));
+    var table = '<table class="ptable"><tbody>' + rs.map(row).join('') + '</tbody></table>';
+    if (k === '教費') return '<details class="mgrp"><summary>' + head + ' <small>（押すと1つずつ見られます）</small></summary>' + table + '</details>';
+    return '<div class="mgrp"><div class="mh">' + head + '</div>' + table + '</div>';
+  }).join('');
+  return '<div class="money"><h2>💴 お金の記録（教費・用品・認可料など）</h2>' +
+    '<div class="mbox">' +
+      '<div><b>受け取りを記録：</b> <span class="madd">' + info.kinds.map(function (k) {
+        return '<button class="btn small primary" onclick="openReceipt(\'' + id + '\',{kind:\'' + esc(k) + '\'})">＋ ' + esc(k) + '</button>';
+      }).join('') + '</span></div>' +
+      '<div><b>' + fyLabel(fy) + 'の教費：</b>' + strip + (due ? '　<b style="color:var(--danger)">まだ ' + due + 'か月</b>' : '') +
+        '<div class="phint">「未」の月を押すと、その月の教費を記録できます。</div></div>' +
+      '<div><b>受け取った合計：</b>' + fyLabel(fy) + ' ' + yen(sumOf(fyList)) + '　／　これまで全部 ' + yen(sumOf(list)) + '</div>' +
+    '</div>' +
+    (list.length ? groups : '<div class="pnone">まだ記録はありません。</div>') + '</div>';
 }
 
 // ===== 受け取りを記録する小窓 =====
@@ -1319,6 +1384,8 @@ function openReceipt(mid, opt) {
     if (first) rc.months[first] = true;
   }
   rc.monthly = m.fee || info.defaultFee || '';
+  if (rc.kind === '認可料') { rc.item = m.rank || ''; rc.amount = lastAmount('認可料', rc.item); }
+  if (rc.kind === '入会金') rc.amount = lastAmount('入会金');
   renderReceipt();
 }
 function lastAmount(kind, item) {
@@ -1417,6 +1484,107 @@ function deleteReceipt(id) {
   call('deleteReceipt', id).then(loadAll).then(function () {
     busy(false); closeModal(); rerender(); toast('記録を消しました');
   }).catch(function (e) { busy(false); showError(e); });
+}
+
+// ===== お金の一覧（人ごと／受け取った順） =====
+// 金額は「受け取った日」で年度に数える（出納帳と同じ）。教費の済・未は「何月分か」で数える。
+var monMode = 'person';
+function goMoney() {
+  if (!confirmLeave()) return;
+  viewing = null; viewFrom = 'vMoney';
+  if (!$('monKind').options.length) {
+    $('monKind').innerHTML = '<option value="">種類：全部</option>' + info.kinds.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('');
+    $('monMonth').innerHTML = '<option value="">年度の全部</option>' + fyMonths(curFy).map(function (ym) { return '<option value="' + ym.slice(5) + '">' + mLabel(ym) + '</option>'; }).join('');
+  }
+  show('vMoney'); renderMoney();
+}
+function setMonMode(k) { monMode = k; renderMoney(); }
+function moneyMember(id) { var m = findMember(id); if (!m) return; viewFrom = 'vMoney'; openView(m); }
+function nameHit(no, name, kana, ws) {
+  if (!ws.length) return true;
+  var t = norm([no, name, String(name || '').replace(/\s/g, ''), kana, String(kana || '').replace(/\s/g, '')].join(' '));
+  return ws.every(function (w) { return t.indexOf(w) >= 0; });
+}
+function byNo(a, b) {
+  var na = parseInt(a.no, 10), nb = parseInt(b.no, 10);
+  if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+  return a.no < b.no ? -1 : a.no > b.no ? 1 : 0;
+}
+function renderMoney() {
+  $('monFy').textContent = fyLabel(curFy);
+  $('monMode').innerHTML = [['person', '👤 人ごと'], ['list', '🧾 受け取った順']].map(function (x) {
+    return '<button class="' + (monMode === x[0] ? 'on' : '') + '" onclick="setMonMode(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('');
+  var list = monMode === 'list';
+  $('monKind').classList.toggle('hidden', !list);
+  $('monMonth').classList.toggle('hidden', !list);
+  $('monAllBox').classList.toggle('hidden', list);
+  var ws = norm($('monQ').value).split(/\s+/).filter(String);
+  var rec = receipts.filter(function (r) { return fyOf(r.date) === curFy; });
+  $('monBody').innerHTML = list ? moneyListHtml(rec, ws) : moneyPersonHtml(rec, ws);
+}
+function moneyPersonHtml(rec, ws) {
+  var kinds = uniq(info.kinds.concat(rec.map(function (r) { return r.kind; })));
+  var by = {};
+  rec.forEach(function (r) { (by[r.memberId] = by[r.memberId] || []).push(r); });
+  var all = $('monAll').checked, ms = fyMonths(curFy);
+  var list = members.filter(function (m) {
+    return (all || m.status === '在籍' || by[m.id]) && nameHit(m.no, m.name, m.kana, ws);
+  }).sort(byNo);
+  var tot = {}, grand = 0, dueAll = 0;
+  var rows = list.map(function (m) {
+    var mine = by[m.id] || [], paid = 0, due = 0;
+    ms.forEach(function (ym) { var s = feeState(m, ym); if (s === 'paid') paid++; else if (s === 'due') due++; });
+    dueAll += due;
+    var total = 0;
+    var cells = kinds.map(function (k) {
+      var rs = mine.filter(function (r) { return r.kind === k; }), s = sumOf(rs);
+      tot[k] = (tot[k] || 0) + s; total += s;
+      var sub = k === '教費' ? '<small class="s">済' + paid + (due ? '　<b>未' + due + '</b>' : '') + '</small>'
+        : rs.length ? '<small class="s">' + esc(uniq(rs.map(function (r) { return r.item; })).join('・')) + '</small>' : '';
+      return '<td class="yen">' + (s ? s.toLocaleString() : '') + sub + '</td>';
+    }).join('');
+    grand += total;
+    return '<tr class="r" onclick="moneyMember(\'' + esc(m.id) + '\')"><td>' + esc(m.no) + '</td><td>' + esc(m.name) + statusBadge(m) + '</td>' + cells +
+      '<td class="yen"><b>' + (total ? total.toLocaleString() : '') + '</b></td></tr>';
+  }).join('');
+  var html = '<div class="sums"><div class="sum in"><div class="l">' + fyLabel(curFy) + 'に受け取った合計</div><div class="v">' + yen(sumOf(rec)) + '</div></div>' +
+    kinds.filter(function (k) { return tot[k]; }).map(function (k) { return '<div class="sum"><div class="l">' + esc(k) + '</div><div class="v">' + yen(tot[k]) + '</div></div>'; }).join('') +
+    (dueAll ? '<div class="sum out"><div class="l">教費のまだ（今月まで）</div><div class="v">' + dueAll + 'か月分</div></div>' : '') + '</div>';
+  html += '<div class="phint" style="margin-bottom:6px">名前を押すと、その人のページ（お金の記録）が開きます。金額は受け取った日で数えています（出納帳と同じ）。</div>';
+  html += '<div class="feewrap"><table class="led"><thead><tr><th>番号</th><th>氏名</th>' + kinds.map(function (k) { return '<th class="yen">' + esc(k) + '</th>'; }).join('') + '<th class="yen">合計</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="' + (kinds.length + 3) + '" style="text-align:center;color:var(--sub);padding:20px">当てはまる会員がいません。</td></tr>') + '</tbody>' +
+    '<tfoot><tr><td></td><td>合計（' + list.length + '人）</td>' + kinds.map(function (k) { return '<td class="yen">' + (tot[k] ? tot[k].toLocaleString() : '') + '</td>'; }).join('') + '<td class="yen">' + grand.toLocaleString() + '</td></tr></tfoot></table></div>';
+  return html;
+}
+function moneyListHtml(rec, ws) {
+  var kind = $('monKind').value, mon = $('monMonth').value;
+  var list = rec.filter(function (r) {
+    if (kind && r.kind !== kind) return false;
+    if (mon && String(r.date).slice(5, 7) !== mon) return false;
+    var m = findMember(r.memberId) || {};
+    return nameHit(r.no || m.no, r.name || m.name, m.kana, ws);
+  }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt < b.createdAt ? 1 : -1); });
+  var html = '<div class="sums"><div class="sum in"><div class="l">' + (mon ? +mon + '月' : fyLabel(curFy)) + (kind ? '・' + esc(kind) : '') + 'の合計</div><div class="v">' + yen(sumOf(list)) + '</div></div>' +
+    '<div class="sum"><div class="l">件数</div><div class="v">' + list.length + '件</div></div></div>';
+  html += '<div class="phint" style="margin-bottom:6px">行を押すと、その人のページ（お金の記録）が開きます。消すときも、その人のページから。</div>';
+  html += '<table class="led"><thead><tr><th>受け取った日</th><th>番号</th><th>氏名</th><th>種類</th><th>内容</th><th class="yen">金額</th></tr></thead><tbody>' +
+    list.map(function (r) {
+      return '<tr class="r" onclick="moneyMember(\'' + esc(r.memberId) + '\')"><td style="white-space:nowrap">' + esc(birthShort(r.date)) + '</td><td>' + esc(r.no) + '</td><td>' + esc(r.name) + '</td>' +
+        '<td>' + kindBadge(r.kind) + '</td><td class="desc">' + esc(receiptText(r) || '') + (r.memo ? '<small>' + esc(r.memo) + '</small>' : '') + '</td><td class="yen">' + Number(r.amount || 0).toLocaleString() + '</td></tr>';
+    }).join('') +
+    (list.length ? '' : '<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:20px">この条件の記録はありません。</td></tr>') +
+    '</tbody><tfoot><tr><td colspan="5">合計（' + list.length + '件）</td><td class="yen">' + sumOf(list).toLocaleString() + '</td></tr></tfoot></table>';
+  return html;
+}
+function printMoney() {
+  var t = document.querySelector('#monBody table'); if (!t) return;
+  var kind = $('monKind').value, mon = $('monMonth').value;
+  var title = (info.club ? info.club + '　' : '') + 'お金の一覧（' + (monMode === 'list' ? '受け取った順' : '人ごと') + '）　' + fyLabel(curFy) +
+    (monMode === 'list' ? (mon ? '　' + +mon + '月' : '') + (kind ? '　' + kind : '') : '');
+  $('printArea').innerHTML = '<h1>' + esc(title) + '</h1><div class="sub">' + todayStr().replace(/-/g, '/') + ' 印刷</div>' +
+    t.outerHTML.replace(/ onclick="[^"]*"/g, '');
+  window.print();
 }
 
 // ===== まとめて受け取り（1画面で何人でも） =====
