@@ -280,13 +280,40 @@ table.led td.desc small { color: var(--sub); display: block; }
 .cats th, .cats td { padding: 5px 10px; border-bottom: 1px solid #eceeec; text-align: left; }
 .cats th { background: #eef1ee; }
 
+/* 認可の手続き */
+table.lic td.st { cursor: pointer; min-width: 56px; font-size: 13px; line-height: 1.2; user-select: none; -webkit-tap-highlight-color: transparent; }
+table.lic td.st small { display: block; font-size: 11px; font-weight: normal; }
+table.lic td.st:hover { outline: 2px solid var(--main); outline-offset: -2px; }
+table.lic td.st.on { background: #f1f8f2; color: #2e7d32; font-weight: bold; }
+table.lic td.st.money.on { background: #e8f1fb; color: #1565c0; }
+table.lic td.st.busy { background: #e3f0e4; color: #7cae80; }
+table.lic td.st.empty { color: #c5cbd0; }
+table.lic th small { display: block; font-weight: normal; font-size: 11px; }
+table.lic th .linkbtn { font-size: 12px; padding: 0; }
+table.lic td.lfee { cursor: pointer; text-decoration: underline dotted; }
+table.lic td.lfee.none { color: var(--danger); }
+table.lic tr.done td { opacity: .75; }
+.licrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef0ee; }
+.licrow .lhead { min-width: 150px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lchip { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 13px; min-width: 66px; background: #fff; line-height: 1.25; }
+.lchip small { font-size: 11px; font-weight: normal; color: var(--sub); }
+.lchip.on { background: #e8f5e9; border-color: #9ccc9f; color: #2e7d32; font-weight: bold; }
+.lchip.on.money { background: #e8f1fb; border-color: #9bbfe6; color: #1565c0; }
+.lchip.busy { background: #e3f0e4; color: #7cae80; }
+.lchip.fee { border-style: dashed; }
+.lchip.fee.none { color: var(--danger); border-color: #efc6c1; }
+.lchip:disabled { opacity: .5; cursor: default; }
+table.lfees { border-collapse: collapse; width: 100%; }
+table.lfees td { padding: 4px 6px; border-bottom: 1px solid #eef0ee; }
+table.lfees input { width: 100px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; text-align: right; }
+
 /* 印刷用（画面には出さない） */
 #printArea { display: none; }
 
 @media (max-width: 760px) {
   .topbar { padding: 8px 10px; gap: 6px; }
   .topbar .club { display: none; }
-  .nav { margin-left: 0; }
+  .nav { margin-left: 0; overflow-x: auto; flex: 0 1 auto; min-width: 0; }
   .nav button { padding: 4px 6px; font-size: 13px; }
   .topbar .title { display: none; }
   table.bulk td, table.bulk th { padding: 6px 4px; }
@@ -324,12 +351,14 @@ table.led td.desc small { color: var(--sub); display: block; }
   <span class="club" id="clubName"></span>
   <nav class="nav hidden" id="nav">
     <button data-v="vList" onclick="goList()">👥 名簿</button>
+    <button data-v="vLic" onclick="goLic()">📜 認可</button>
     <button data-v="vMoney" onclick="goMoney()">💰 お金の一覧</button>
     <button data-v="vFee" onclick="goFee()">💴 教費</button>
     <button data-v="vLedger" onclick="goLedger()">📒 出納帳</button>
   </nav>
   <span class="spacer"></span>
   <button id="newBtn" class="btn primary small hidden" onclick="newMember()">＋<span class="hide-sp"> 会員を登録</span></button>
+  <button id="setBtn" class="btn small hidden" onclick="openLicSettings()" title="設定（級・段ごとの認可料）">⚙<span class="hide-sp"> 設定</span></button>
   <button id="logoutBtn" class="linkbtn hidden" onclick="logout()"><span class="hide-sp">パスワードを</span>入れ直す</button>
 </div>
 
@@ -499,6 +528,24 @@ table.led td.desc small { color: var(--sub); display: block; }
     <span id="bSum" style="font-weight:bold"></span>
     <button class="btn primary" onclick="saveBulk()">記録する</button>
   </div>
+</div>
+
+<!-- 認可の手続き -->
+<div id="vLic" class="wrap wide hidden">
+  <div class="tools">
+    <div class="seg" id="licMode"></div>
+    <span id="licFyBox" style="display:inline-flex;gap:6px;align-items:center"><button class="btn small" onclick="moveFy(-1)">◀</button><b id="licFy" class="fy"></b><button class="btn small" onclick="moveFy(1)">▶</button></span>
+    <span class="spacer"></span>
+    <button class="btn small" onclick="openLicSettings()">⚙<span class="hide-sp"> 認可料の設定</span></button>
+    <button class="btn small" onclick="printLic()">🖨<span class="hide-sp"> 印刷</span></button>
+    <button class="btn small" onclick="reload(true)">🔄<span class="hide-sp"> 読み直す</span></button>
+  </div>
+  <div class="tools">
+    <input type="search" id="licQ" placeholder="🔍 名前・番号で絞る" oninput="renderLic()" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--line);border-radius:8px">
+    <select id="licExam" onchange="renderLic()"></select>
+    <label style="font-size:14px;white-space:nowrap">チェックした日 <input type="date" id="licDate" style="padding:5px 8px;border:1px solid var(--line);border-radius:8px"></label>
+  </div>
+  <div id="licBody"></div>
 </div>
 
 <!-- お金の一覧 -->
@@ -725,12 +772,13 @@ function rankOptions(sel) {
 // ===== 画面の切り替え =====
 var curView = '';
 var viewFrom = 'vList';   // 会員のページをどこから開いたか（戻るボタンの行き先）
-function goBack() { if (viewFrom === 'vMoney') goMoney(); else goList(); }
+function goBack() { if (viewFrom === 'vMoney') goMoney(); else if (viewFrom === 'vLic') goLic(); else goList(); }
 function show(view, keepScroll) {
-  ['vLogin', 'vList', 'vView', 'vEdit', 'vFee', 'vLedger', 'vBulk', 'vMoney'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+  ['vLogin', 'vList', 'vView', 'vEdit', 'vFee', 'vLedger', 'vBulk', 'vMoney', 'vLic'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
   var inside = view !== 'vLogin';
   curView = view;
   $('logoutBtn').classList.toggle('hidden', !inside || DEMO);
+  $('setBtn').classList.toggle('hidden', !inside || view === 'vEdit');
   $('newBtn').classList.toggle('hidden', !(view === 'vList' || view === 'vView'));
   $('nav').classList.toggle('hidden', !inside || view === 'vEdit');
   var tab = view === 'vView' ? viewFrom : view === 'vBulk' ? 'vMoney' : view;
@@ -763,6 +811,7 @@ function start(remember) {
     if (remember === true) store(KEY_STORE, appKey); else if (remember === false) store(KEY_STORE, null);
     info = r[0] || info;
     ['items', 'incomeCats', 'expenseCats'].forEach(function (k) { info[k] = info[k] || []; });
+    info.licenseFees = info.licenseFees || {};
     info.kinds = info.kinds || ['教費', '入会金', '認可料', '用品', 'その他'];
     $('clubName').textContent = info.club || '';
     document.title = '会員名簿' + (info.club ? '｜' + info.club : '');
@@ -799,6 +848,7 @@ function rerender() {
   else if (curView === 'vMoney') renderMoney();
   else if (curView === 'vFee') renderFee();
   else if (curView === 'vLedger') renderLedger();
+  else if (curView === 'vLic') renderLic();
   else if (curView === 'vView' && viewing && findMember(viewing.id)) openView(findMember(viewing.id), true);
   else if (curView === 'vList') { renderFilters(); renderList(); }
 }
@@ -981,7 +1031,7 @@ function openView(m, keepScroll) {
   if (!(viewing && viewing.id === m.id && curView === 'vView') && !confirmLeave()) return;
   viewing = m; editing = null;
   beltSel = -1; awardEditing = '';
-  $('backBtn').textContent = viewFrom === 'vMoney' ? '← お金の一覧に戻る' : '← 一覧に戻る';
+  $('backBtn').textContent = viewFrom === 'vMoney' ? '← お金の一覧に戻る' : viewFrom === 'vLic' ? '← 認可の手続きに戻る' : '← 一覧に戻る';
   m = withPending(m);   // まだ保存していない変更も表に出す
   var pc = pendCount();
   $('pendBar').classList.toggle('hidden', !pc);
@@ -1008,6 +1058,7 @@ function openView(m, keepScroll) {
       (m.memo ? '<dt>メモ</dt><dd class="memo">' + esc(m.memo) + '</dd>' : '') +
     '</dl>' +
     beltSection(m) +
+    licSection(m) +
     awardSection(m) +
     moneySection(m) +
     promoSection(m) +
@@ -1058,20 +1109,18 @@ function discardPending() {
   pend = null; dirty = false;
   openView(viewing, true);
 }
-// ためた変更を1回で送る（消す→日付の古い順に記録→認可料→入賞）
+// ためた変更を1回で送る（消す→日付の古い順に記録→入賞）
 function savePending() {
   if (!pendCount()) return Promise.resolve();
-  var p = pend, mid = p.memberId, n = pendCount(), ops = [], fees = [];
+  var p = pend, mid = p.memberId, n = pendCount(), ops = [];
   Object.keys(p.pDel).forEach(function (id) { ops.push({ fn: 'deletePromo', args: [id] }); });
   Object.keys(p.aDel).forEach(function (id) { ops.push({ fn: 'deleteAward', args: [id] }); });
   var dated = [];
   Object.keys(p.pUpd).forEach(function (id) { dated.push({ date: p.pUpd[id], op: { fn: 'updatePromo', args: [{ id: id, date: p.pUpd[id] }] } }); });
   p.pAdd.forEach(function (a) {
-    dated.push({ date: a.date, op: { fn: 'addPromo', args: [{ memberId: mid, date: a.date, rank: a.rank, memo: a.memo || '' }] } });
-    if (a.fee) fees.push({ memberId: mid, date: a.date, kind: '認可料', item: a.rank, amount: a.fee, memo: a.memo || '' });
+    dated.push({ date: a.date, op: { fn: 'addPromo', args: [{ memberId: mid, date: a.date, rank: a.rank, memo: a.memo || '', fee: a.fee || '' }] } });
   });
   dated.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (d) { ops.push(d.op); });
-  if (fees.length) ops.push({ fn: 'addReceipts', args: [fees] });
   Object.keys(p.aUpd).forEach(function (id) { ops.push({ fn: 'saveAward', args: [Object.assign({ id: id }, p.aUpd[id])] }); });
   p.aAdd.forEach(function (a) { ops.push({ fn: 'saveAward', args: [{ memberId: mid, date: a.date, contest: a.contest, event: a.event, result: a.result }] }); });
   busy(true);
@@ -1163,7 +1212,7 @@ function beltSection(m) {
   return '<div class="promo"><h2>🥋 級・段の表</h2>' +
     '<div class="beltwrap"><table class="belt"><tr>' + head + '</tr><tr>' + cells + '</tr></table></div>' +
     '<div id="beltEdit"></div>' + note +
-    '<div class="phint">日付のます目を押すと、合格した日を入れられます（入れた日付は次の人のときも最初に出ます）。入れ終わったら、下の「💾 保存する」でまとめて保存します。</div></div>';
+    '<div class="phint">日付のます目を押すと、合格した日を入れられます（入れた日付は次の人のときも最初に出ます。認可料は「⚙ 設定」の金額が入ります）。入れ終わったら、下の「💾 保存する」でまとめて保存します。</div></div>';
 }
 function lastPassDate() { return store('meibo_lastpass') || todayStr(); }
 function beltTap(i) {
@@ -1176,7 +1225,7 @@ function beltTap(i) {
     '<b><span class="beltname" style="background:' + b[2] + ';color:' + b[3] + '">' + esc(b[1]) + '</span> の合格日</b>' +
     '<input type="date" id="bDate" value="' + esc(p ? p.date : lastPassDate()) + '">' +
     (p ? '<button class="btn primary small" onclick="beltSave()">日付を直す</button><button class="btn danger small" onclick="deletePromo(\'' + esc(p.id) + '\')">消す</button>' :
-      '<span>認可料 <input type="text" id="bFee" inputmode="numeric" maxlength="8" style="width:80px" placeholder="なし"> 円</span>' +
+      '<span>認可料 <input type="text" id="bFee" inputmode="numeric" maxlength="8" style="width:80px" placeholder="なし" value="' + esc(licFeeOf(b[0]) || '') + '"> 円</span>' +
       '<button class="btn primary small" onclick="beltSave()">記録する</button>') +
     '<button class="btn small" onclick="beltTap(' + i + ')">やめる</button></div>';
 }
@@ -1186,7 +1235,7 @@ function beltSave() {
   if (!date) { alert('合格した日を入れてください。'); return; }
   if (date > todayStr() && !confirm('今日より後の日付です。このまま入れますか？')) return;
   var fee = $('bFee') ? $('bFee').value.trim() : '', amt = fee ? toAmount(fee) : 0;
-  if (fee && !amt) { alert('認可料は数字で入れてください（受け取っていなければ空のまま）。'); $('bFee').focus(); return; }
+  if (fee && !amt) { alert('認可料は数字で入れてください（いらないときは空のまま）。'); $('bFee').focus(); return; }
   // 設定の級・段の名前に合わせる（「三段」など）
   var rank = info.ranks.filter(function (r) { return rankKey(r) === b[0]; })[0] || b[0];
   store('meibo_lastpass', date);
@@ -1276,28 +1325,288 @@ function promoSection(m) {
     }).join('') + '</tbody></table>' : '<div class="pnone">まだ記録はありません。</div>') +
     '<div class="padd"><b>＋ 昇級・昇段を記録</b>' +
       '<input type="date" id="pDate" value="' + todayStr() + '">' +
-      '<select id="pRank">' + info.ranks.map(function (r) { return '<option' + (r === nextRank(m.rank) ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+      '<select id="pRank" onchange="$(\'pFee\').value=licFeeOf(this.value)||\'\'">' + info.ranks.map(function (r) { return '<option' + (r === nextRank(m.rank) ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="pMemo" maxlength="200" placeholder="メモ（審査会の名前など）">' +
-      '<span>認可料 <input type="text" id="pFee" inputmode="numeric" maxlength="8" style="width:90px" placeholder="なし"> 円</span>' +
+      '<span>認可料 <input type="text" id="pFee" inputmode="numeric" maxlength="8" style="width:90px" placeholder="なし" value="' + esc(licFeeOf(nextRank(m.rank)) || '') + '"> 円</span>' +
       '<button class="btn primary small" onclick="addPromo()">記録する</button></div>' +
-    '<div class="phint">いちばん新しい日付の記録を入れると、上の「級位・段位」もその級・段に変わります。認可料を入れると、お金の記録にも入ります（出納帳の収入にも出ます）。</div></details>';
+    '<div class="phint">いちばん新しい日付の記録を入れると、上の「級位・段位」もその級・段に変わります。認可料は、上の「📜 認可の手続き」で ④納金（出納帳の支出）・⑥領収（会員の入金）を押したときに、お金の記録に入ります。</div></details>';
 }
 function addPromo() {
   var m = viewing; if (!m) return;
   var v = { memberId: m.id, date: $('pDate').value, rank: $('pRank').value, memo: $('pMemo').value.trim() };
   if (!v.date) { alert('日付を入れてください。'); return; }
   var fee = $('pFee').value.trim(), amt = fee ? toAmount(fee) : 0;
-  if (fee && !amt) { alert('認可料は数字で入れてください（受け取っていなければ空のまま）。'); $('pFee').focus(); return; }
+  if (fee && !amt) { alert('認可料は数字で入れてください（いらないときは空のまま）。'); $('pFee').focus(); return; }
   pendNew(m.id).pAdd.push({ id: tmpId(), memberId: m.id, date: v.date, rank: v.rank, memo: v.memo, fee: amt, createdAt: '~' + tmpSeq });
   staged(v.rank + ' を記録しました（まだ保存していません）');
 }
 function deletePromo(id) {
   var p = promosOf(viewing).filter(function (x) { return x.id === id; })[0];
-  if (!p || !confirm(birthShort(p.date) + ' の「' + p.rank + '」の記録を消します。よろしいですか？' + (isTmp(id) ? '' : '\n（今の級位・段位は変わりません。違っていたら「✏ 直す」で直してください）'))) return;
+  if (!p || !confirm(birthShort(p.date) + ' の「' + p.rank + '」の記録を消します。よろしいですか？' + (isTmp(id) ? '' : '\n（今の級位・段位は変わりません。違っていたら「✏ 直す」で直してください）') +
+    (p.stPay || p.stReceive ? '\n\n認可の手続きの' + (p.stPay ? '「④納金」（出納帳の支出）' : '') + (p.stReceive ? '「⑥領収」（会員の入金）' : '') + 'の記録も、保存するときにいっしょに消えます。' : ''))) return;
   var pd = pendNew(viewing.id);
   if (isTmp(id)) pd.pAdd = pd.pAdd.filter(function (x) { return x.id !== id; });
   else { delete pd.pUpd[id]; pd.pDel[id] = 1; }
   staged('記録を消しました（まだ保存していません）');
+}
+
+// ===== 認可の手続き（合格のあとの ①申請 ②認可状交付 ③帯貸与 ④納金 ⑤請求 ⑥領収） =====
+// [キー, 名前, 番号, お金が動くか]
+var LIC_STEPS = [['stApply', '申請', '①'], ['stLicense', '認可状交付', '②'], ['stBelt', '帯貸与', '③'],
+  ['stPay', '納金', '④', 1], ['stBill', '請求', '⑤'], ['stReceive', '領収', '⑥', 1]];
+function licStep(k) { return LIC_STEPS.filter(function (s) { return s[0] === k; })[0]; }
+function licStepName(k) { var s = licStep(k); return s ? s[2] + s[1] : ''; }
+// 設定の認可料（級・段の書き方のちがいはそろえて探す）
+function licFeeOf(rank) {
+  var f = info.licenseFees || {}, k = rankKey(rank), hit = '';
+  Object.keys(f).forEach(function (r) { if (rankKey(r) === k) hit = f[r]; });
+  return hit;
+}
+function licCount(p) { return LIC_STEPS.filter(function (s) { return p[s[0]]; }).length; }
+function licDone(p) { return licCount(p) === LIC_STEPS.length; }
+// 手続きの対象：認可料が入っているか、どれかにチェックがある合格（前から入っていた古い合格は出さない）
+function isTracked(p) { return toAmount(p.fee) > 0 || licCount(p) > 0; }
+function promoById(id) { return promos.filter(function (p) { return p.id === id; })[0]; }
+function patchPromo(rec) {
+  for (var i = 0; i < promos.length; i++) if (promos[i].id === rec.id) { promos[i] = rec; return; }
+}
+function refreshMoney() {
+  return Promise.all([call('listReceipts'), call('listLedger')]).then(function (r) { receipts = r[0] || []; ledger = r[1] || []; });
+}
+function relic() {
+  if (curView === 'vLic') renderLicKeep();
+  else if (curView === 'vView' && viewing) openView(findMember(viewing.id) || viewing, true);
+}
+// ます目を押したとき
+function licTap(id, step) {
+  var p = promoById(id); if (!p || (p._busy && p._busy[step])) return;
+  if (p[step]) { openLicCell(id, step); return; }
+  if (licStep(step)[3] && !toAmount(p.fee)) { alert('認可料の金額が入っていません。先に金額を入れてください。'); openLicFee(id); return; }
+  var date = curView === 'vLic' ? ($('licDate').value || todayStr()) : todayStr();
+  doLicStep(id, step, date);
+}
+// チェックを付ける・日付を直す・外す（画面は先に変えて、保存は後ろで。失敗したら元に戻す）
+function doLicStep(id, step, date) {
+  var p = promoById(id); if (!p) return;
+  var old = p[step], money = !!licStep(step)[3];
+  p[step] = date; p._busy = p._busy || {}; p._busy[step] = 1;
+  relic();
+  var m = findMember(p.memberId) || p;
+  call('setLicStep', { id: id, step: step, date: date }).then(function (rec) {
+    patchPromo(rec);
+    return (money ? refreshMoney() : Promise.resolve()).then(function () {
+      relic();
+      var what = step === 'stPay' ? (date ? '（出納帳に支出 ' + yen(rec.fee) + '）' : '（出納帳の支出も消しました）')
+        : step === 'stReceive' ? (date ? '（会員の入金 ' + yen(rec.fee) + '）' : '（会員の入金も消しました）') : '';
+      toast(m.name + ' さん　' + licStepName(step) + (date ? (old ? ' の日付を直しました' : ' ✓') : ' を外しました') + what);
+    });
+  }).catch(function (e) {
+    if (p._busy) delete p._busy[step];
+    p[step] = old;
+    relic();
+    showError(e);
+  });
+}
+// チェックの付いたます目：日付を直す・外す
+function openLicCell(id, step) {
+  var p = promoById(id); if (!p) return;
+  var m = findMember(p.memberId) || p;
+  var note = step === 'stPay' ? '<p style="font-size:14px;color:var(--sub)">外すと、出納帳の支出（認可料の納付 ' + yen(p.fee) + '）も消えます。</p>'
+    : step === 'stReceive' ? '<p style="font-size:14px;color:var(--sub)">外すと、会員の入金（出納帳の収入 ' + yen(p.fee) + '）も消えます。</p>' : '';
+  openModal('<h3>' + esc(licStepName(step)) + '　<span style="font-weight:normal">' + esc(m.name) + ' さん　' + esc(p.rank) + '</span></h3>' +
+    '<div class="field"><label for="lcDate">チェックした日</label><input type="date" id="lcDate" value="' + esc(p[step]) + '"></div>' + note +
+    '<div class="btns"><button class="btn danger" style="margin-right:auto" onclick="closeModal();doLicStep(\'' + esc(id) + '\',\'' + step + '\',\'\')">チェックを外す</button>' +
+    '<button class="btn" onclick="closeModal()">やめる</button><button class="btn primary" onclick="licCellSave(\'' + esc(id) + '\',\'' + step + '\')">日付を直す</button></div>');
+}
+function licCellSave(id, step) {
+  var d = $('lcDate').value;
+  if (!d) { alert('日付を入れてください。'); return; }
+  closeModal();
+  var p = promoById(id);
+  if (p && p[step] !== d) doLicStep(id, step, d);
+}
+// 認可料の金額を直す
+function openLicFee(id) {
+  var p = promoById(id); if (!p) return;
+  var m = findMember(p.memberId) || p, def = licFeeOf(p.rank);
+  openModal('<h3>認可料　<span style="font-weight:normal">' + esc(m.name) + ' さん　' + esc(p.rank) + '</span></h3>' +
+    '<div class="field"><label for="lfAmt">金額</label><input type="text" id="lfAmt" inputmode="numeric" maxlength="8" style="width:140px" value="' + esc(p.fee || def || '') + '"> 円' +
+    '<div class="hint">' + (def ? '「⚙ 設定」では ' + esc(p.rank) + ' は ' + yen(def) + ' です。' : '「⚙ 設定」で級・段ごとの金額を入れておくと、ここに最初から入ります。') +
+    (p.stPay || p.stReceive ? '<br>④納金・⑥領収の記録の金額も、いっしょに直ります。' : '') + '</div></div>' +
+    '<div class="btns"><button class="btn" onclick="closeModal()">やめる</button><button class="btn primary" onclick="saveLicFee(\'' + esc(id) + '\')">保存する</button></div>');
+  setTimeout(function () { var el = $('lfAmt'); if (el) { el.focus(); el.select(); } }, 50);
+}
+function saveLicFee(id) {
+  var v = $('lfAmt').value.trim(), amt = v ? toAmount(v) : '';
+  if (v && !amt) { alert('金額は数字で入れてください。'); return; }
+  var p = promoById(id); if (!p) return;
+  closeModal();
+  busy(true);
+  call('setLicFee', { id: id, fee: amt }).then(function (rec) {
+    patchPromo(rec);
+    return (rec.payLedgerId || rec.receiptId ? refreshMoney() : Promise.resolve()).then(function () {
+      busy(false); relic(); toast('認可料を ' + (amt ? yen(amt) : '空') + ' にしました');
+    });
+  }).catch(function (e) { busy(false); showError(e); });
+}
+
+// 会員のページ：認可の手続き（手続きの対象の合格と、いちばん新しい合格）
+function licChips(p) {
+  if (isTmp(p.id)) return '<span class="phint" style="margin:0">「💾 保存する」のあとで、チェックできます。</span>';
+  var fee = toAmount(p.fee);
+  return '<button class="lchip fee' + (fee ? '' : ' none') + '" onclick="openLicFee(\'' + esc(p.id) + '\')"><small>認可料</small>' + (fee ? yen(fee) : '未入力') + '</button>' +
+    LIC_STEPS.map(function (s) {
+      var d = p[s[0]], b = p._busy && p._busy[s[0]];
+      return '<button class="lchip' + (b ? ' busy' : d ? ' on' : '') + (s[3] ? ' money' : '') + '" onclick="licTap(\'' + esc(p.id) + '\',\'' + s[0] + '\')">' +
+        s[2] + esc(s[1]) + '<small>' + (b ? '保存中…' : d ? '✓ ' + esc(birthShort(d).slice(5)) : '—') + '</small></button>';
+    }).join('');
+}
+function licSection(m) {
+  var all = promosOf(m);
+  var list = all.filter(function (p, i) { return i === 0 || isTracked(p); });
+  if (!list.length) return '';
+  return '<div class="promo"><h2>📜 認可の手続き</h2>' + list.map(function (p) {
+    var done = licDone(p);
+    return '<div class="licrow"><div class="lhead">' + rankBadge(p.rank) + '<span style="font-size:14px;color:var(--sub)">' + esc(birthShort(p.date)) + ' 合格</span>' +
+      (done ? '<b style="color:#1b7a35">✅ 完了</b>' : '') + '</div>' + licChips(p) + '</div>';
+  }).join('') +
+    '<div class="phint">押すと今日の日付でチェックが付きます（日付を変える・外すときは、もう一度押す）。④納金は出納帳の支出に、⑥領収は会員の入金（出納帳の収入）に自動で入ります。合格した人をまとめて見るときは、上の「📜 認可」。</div></div>';
+}
+
+// 「📜 認可」の画面
+var licMode = 'todo', licShown = [];
+function goLic() {
+  if (!confirmLeave()) return;
+  viewing = null; viewFrom = 'vLic';
+  if (!$('licDate').value) $('licDate').value = todayStr();
+  show('vLic'); renderLic();
+}
+function setLicMode(k) { licMode = k; $('licExam').value = ''; renderLic(); }
+function licMember(id) { var m = findMember(id); if (!m) return; viewFrom = 'vLic'; openView(m); }
+function renderLicKeep() {
+  var w = document.querySelector('#licBody .feewrap'), x = w ? w.scrollLeft : 0;
+  renderLic();
+  w = document.querySelector('#licBody .feewrap'); if (w) w.scrollLeft = x;
+}
+function renderLic() {
+  $('licMode').innerHTML = [['todo', '⏳ 終わっていない'], ['fy', '📅 年度の全部']].map(function (x) {
+    return '<button class="' + (licMode === x[0] ? 'on' : '') + '" onclick="setLicMode(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('');
+  $('licFyBox').style.display = licMode === 'fy' ? 'inline-flex' : 'none';
+  $('licFy').textContent = fyLabel(curFy);
+  var ws = norm($('licQ').value).split(/\s+/).filter(String);
+  var who = function (p) { return findMember(p.memberId) || { no: p.no, name: p.name, kana: '' }; };
+  var base = promos.filter(function (p) {
+    if (licMode === 'todo' ? !(isTracked(p) && !licDone(p)) : fyOf(p.date) !== curFy) return false;
+    var m = who(p);
+    return nameHit(m.no, m.name, m.kana, ws);
+  });
+  // 合格日（審査会）で絞る
+  var dates = {};
+  base.forEach(function (p) { dates[p.date] = (dates[p.date] || 0) + 1; });
+  var sel = $('licExam').value;
+  $('licExam').innerHTML = '<option value="">合格日：すべて</option>' + Object.keys(dates).sort().reverse().map(function (d) {
+    return '<option value="' + esc(d) + '">' + esc(birthShort(d)) + ' 合格（' + dates[d] + '人）</option>';
+  }).join('');
+  $('licExam').value = dates[sel] ? sel : '';
+  var ex = $('licExam').value;
+  var list = base.filter(function (p) { return !ex || p.date === ex; }).sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return byNo(who(a), who(b));
+  });
+  licShown = list;
+  // 上の数字（全部の合格から）
+  var tracked = promos.filter(isTracked);
+  var todo = tracked.filter(function (p) { return !licDone(p); });
+  var lent = tracked.filter(function (p) { return p.stPay && !p.stReceive; });
+  var billed = tracked.filter(function (p) { return p.stBill && !p.stReceive; });
+  var html = '<div class="sums">' +
+    '<div class="sum"><div class="l">手続きが終わっていない</div><div class="v">' + todo.length + '件</div></div>' +
+    '<div class="sum out"><div class="l">立て替え中（④納金済み・⑥領収まだ）</div><div class="v">' + yen(sumOf(lent.map(function (p) { return { amount: toAmount(p.fee) }; }))) + '</div></div>' +
+    '<div class="sum"><div class="l">⑤請求済み・⑥領収まだ</div><div class="v">' + billed.length + '人</div></div></div>';
+  if (!Object.keys(info.licenseFees || {}).length) html += '<div class="unpaid" style="border-color:var(--line)">⚙ まだ級・段ごとの認可料が設定されていません。右上の「⚙ 設定」で金額を入れておくと、合格を記録したときに自動で入ります。</div>';
+  var head = '<tr><th>合格日</th><th style="text-align:left;padding-left:10px">会員</th><th>級・段</th><th>認可料</th>' + LIC_STEPS.map(function (s) {
+    return '<th>' + s[2] + '<small>' + esc(s[1]) + '</small>' + (list.length ? '<button class="linkbtn" onclick="licAll(\'' + s[0] + '\')" title="表に出ている人みんなにチェック">全員✓</button>' : '') + '</th>';
+  }).join('') + '<th>のこり</th></tr>';
+  var body = list.map(function (p) {
+    var m = who(p), fee = toAmount(p.fee), n = licCount(p), done = n === LIC_STEPS.length;
+    return '<tr class="' + (done ? 'done' : '') + '"><td style="white-space:nowrap">' + esc(birthShort(p.date)) + '</td>' +
+      '<td class="nm" style="cursor:pointer" onclick="licMember(\'' + esc(p.memberId) + '\')"><small>' + esc(m.no) + '</small>' + esc(m.name) + (m.status ? statusBadge(m) : '') + '</td>' +
+      '<td>' + rankBadge(p.rank) + '</td>' +
+      '<td class="lfee yen' + (fee ? '' : ' none') + '" onclick="openLicFee(\'' + esc(p.id) + '\')">' + (fee ? fee.toLocaleString() : '未入力') + '</td>' +
+      LIC_STEPS.map(function (s) {
+        var d = p[s[0]], b = p._busy && p._busy[s[0]];
+        return '<td class="st' + (s[3] ? ' money' : '') + (b ? ' busy' : d ? ' on' : ' empty') + '" onclick="licTap(\'' + esc(p.id) + '\',\'' + s[0] + '\')">' +
+          (b ? '…' : d ? '✓<small>' + esc(birthShort(d).slice(5)) + '</small>' : '・') + '</td>';
+      }).join('') +
+      '<td style="white-space:nowrap;font-weight:bold;color:' + (done ? '#1b7a35' : 'var(--danger)') + '">' + (done ? '✅' : (LIC_STEPS.length - n) + 'つ') + '</td></tr>';
+  }).join('');
+  html += list.length ? '<div class="feewrap"><table class="fee lic"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
+    : '<div class="empty">' + (licMode === 'todo' ? '✅ 手続きが終わっていない合格はありません。<br>合格したら、会員のページの「🥋 級・段の表」に合格日を入れてください（認可料も入ります）。' : 'この年度の合格の記録はありません。') + '</div>';
+  html += '<div class="phint" style="margin-top:8px">ます目を押すと、上の「チェックした日」でチェックが付きます。チェックの付いたます目を押すと、日付を直したり外したりできます。<br>' +
+    '<b>④納金</b>（会の運営費から立て替えて納める）を押すと出納帳に<b>支出</b>、<b>⑥領収</b>（保護者から受け取る）を押すと会員の入金（出納帳の<b>収入</b>）に自動で入ります。<br>' +
+    '「年度の全部」では、前から入っていた合格（認可料もチェックもないもの）も出ます。押せば手続きの対象になります。名前を押すと、その人のページが開きます。</div>';
+  $('licBody').innerHTML = html;
+}
+// 列ごとに、表に出ている人みんなにチェック
+function licAll(step) {
+  var s = licStep(step), date = $('licDate').value || todayStr();
+  var todo = licShown.filter(function (p) { return !p[step]; });
+  var noFee = s[3] ? todo.filter(function (p) { return !toAmount(p.fee); }) : [];
+  var go = todo.filter(function (p) { return noFee.indexOf(p) < 0; });
+  if (!go.length) { alert(noFee.length ? '認可料が入っていない人しか残っていません。先に金額を入れてください。' : 'チェックの付いていない人はいません。'); return; }
+  var total = sumOf(go.map(function (p) { return { amount: toAmount(p.fee) }; }));
+  if (!confirm('表に出ている ' + go.length + '人に「' + licStepName(step) + '」のチェックを付けます（' + birthShort(date) + '）。' +
+    (step === 'stPay' ? '\n出納帳に支出（認可料の納付）を ' + go.length + '件・合計 ' + yen(total) + ' 書きます。' : '') +
+    (step === 'stReceive' ? '\n会員の入金（認可料）を ' + go.length + '件・合計 ' + yen(total) + ' 記録します。' : '') +
+    (noFee.length ? '\n（認可料が入っていない ' + noFee.length + '人は飛ばします）' : '') + '\n\nよろしいですか？')) return;
+  busy(true);
+  call('batch', go.map(function (p) { return { fn: 'setLicStep', args: [{ id: p.id, step: step, date: date }] }; })).then(function (res) {
+    return loadAll().then(function () {
+      busy(false); renderLicKeep();
+      if (res && res.errors && res.errors.length) alert('できなかったものがありました：\n' + res.errors.join('\n'));
+      else toast(go.length + '人に ' + licStepName(step) + ' ✓');
+    });
+  }).catch(function (e) { busy(false); showError(e); });
+}
+function printLic() {
+  var t = document.querySelector('#licBody table'); if (!t) { alert('印刷するものがありません。'); return; }
+  var ex = $('licExam').value;
+  $('printArea').innerHTML = '<h1>' + esc((info.club ? info.club + '　' : '') + '認可の手続き（' + (licMode === 'todo' ? '終わっていない' : fyLabel(curFy)) + '）' + (ex ? '　' + birthShort(ex) + ' 合格' : '')) + '</h1>' +
+    '<div class="sub">' + todayStr().replace(/-/g, '/') + ' 印刷　✓＝済み（日付）</div>' +
+    t.outerHTML.replace(/ onclick="[^"]*"/g, '').replace(/<button[^>]*>.*?<\/button>/g, '');
+  window.print();
+}
+
+// 「⚙ 設定」：級・段ごとの認可料
+function openLicSettings() {
+  var ranks = info.ranks.filter(function (r) { return r !== '無級'; });
+  openModal('<h3>⚙ 設定　級・段ごとの認可料</h3>' +
+    '<p style="font-size:14px;color:var(--sub);margin-top:0">合格日を入れたときに、この金額が認可料に最初から入ります（その人だけ違うときは、あとで直せます）。空のところは入りません。</p>' +
+    '<div class="padd" style="margin:0 0 10px"><span>級（10級〜1級）を全部</span><input type="text" id="lsKyu" inputmode="numeric" maxlength="8" style="width:90px"> 円に <button class="btn small" onclick="licFillKyu()">そろえる</button></div>' +
+    '<div style="max-height:52vh;overflow:auto"><table class="lfees"><tbody>' + ranks.map(function (r, i) {
+      return '<tr><td>' + rankBadge(r) + '</td><td style="text-align:right"><input type="text" id="lsF' + i + '" data-rank="' + esc(r) + '" inputmode="numeric" maxlength="8" value="' + esc(licFeeOf(r) || '') + '"> 円</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p style="font-size:13px;color:var(--sub)">会の名前・科目・用品の品名などは、スプレッドシートの「設定」シートで直せます。</p>' +
+    '<div class="btns"><button class="btn" onclick="closeModal()">やめる</button><button class="btn primary" onclick="saveLicSettings()">保存する</button></div>');
+}
+function licFillKyu() {
+  var v = $('lsKyu').value.trim();
+  if (v && !toAmount(v)) { alert('金額は数字で入れてください。'); return; }
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-rank]'), function (el) { if (!isDan(el.getAttribute('data-rank'))) el.value = v ? toAmount(v) : ''; });
+}
+function saveLicSettings() {
+  var map = {}, bad = [];
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-rank]'), function (el) {
+    var v = el.value.trim(), r = el.getAttribute('data-rank');
+    if (!v) return;
+    if (!toAmount(v)) bad.push(r); else map[r] = toAmount(v);
+  });
+  if (bad.length) { alert('数字になっていない金額があります：' + bad.join('、')); return; }
+  busy(true);
+  call('saveLicenseFees', map).then(function (res) {
+    busy(false); info.licenseFees = res || {}; closeModal(); rerender(); toast('認可料の設定を保存しました');
+  }).catch(function (e) { busy(false); showError(e); });
 }
 
 // ===== お金の共通 =====
@@ -1319,7 +1628,7 @@ function fyLabel(fy) { return fy + '年度'; }
 function mLabel(ym) { return +ym.slice(5, 7) + '月'; }
 function ymLong(ym) { return ym ? ym.slice(0, 4) + '年' + +ym.slice(5, 7) + '月' : ''; }
 var curFy = fyOf(todayStr());
-function moveFy(d) { curFy += d; if (curView === 'vFee') renderFee(); else if (curView === 'vMoney') renderMoney(); else renderLedger(); }
+function moveFy(d) { curFy += d; if (curView === 'vFee') renderFee(); else if (curView === 'vMoney') renderMoney(); else if (curView === 'vLic') renderLic(); else renderLedger(); }
 function closeModal() { $('modal').classList.add('hidden'); }
 function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); }
 function kindBadge(k) { return '<span class="kind k' + esc(k) + '">' + esc(k) + '</span>'; }
@@ -2143,7 +2452,7 @@ function deleteCurrent() {
 }
 
 // ===== 見本モード（この端末の中だけ） =====
-var DEMO_STORE = 'meibo_demo_db4';
+var DEMO_STORE = 'meibo_demo_db5';
 var DEMO_RANKS = ['無級', '10級', '9級', '8級', '7級', '6級', '5級', '4級', '3級', '2級', '1級', '初段', '二段', '三段', '四段', '五段', '六段', '七段', '八段', '九段', '十段'];
 function demoDb() {
   var db = null;
@@ -2158,6 +2467,7 @@ function demoDb() {
   var pr = function (i, mid, date, rank, memo) { return { id: 'P' + i, memberId: mid, date: date, rank: rank, memo: memo || '', createdAt: '2026/12/07 10:00:0' + i }; };
   db = {
     info: { club: '総合武道兜心会 浜松無限塾（見本）', ranks: DEMO_RANKS, defaultFee: 5000, kinds: ['教費', '入会金', '認可料', '用品', 'その他'],
+      licenseFees: { '10級': 3000, '9級': 3000, '8級': 3000, '7級': 3000, '6級': 3000, '5級': 3500, '4級': 3500, '3級': 4000, '2級': 4000, '1級': 5000, '初段': 15000 },
       items: ['道着', '帯', 'ゼッケン', '拳サポーター', 'すねサポーター', 'ヘッドギア', 'ファウルカップ', 'マウスピース'],
       incomeCats: ['前年度からの繰越', '教費', '月間登録料', '認可料', '大会参加費', '寄付・協賛', '私用借入', '雑収入'],
       expenseCats: ['会場費', '教室使用料', '月間登録料', '用品の仕入れ', '認可料の納付', '大会・審査会', '消耗品', '通信・印刷', '交通費', '私用返済', '雑費'] },
@@ -2203,6 +2513,12 @@ function demoDb() {
   fyMonths(fy0).forEach(function (ym, i) { if (ym < thisYm()) led(10 + i, ym + '-25', '支出', '会場費', mLabel(ym) + '分の体育館使用料', 12000); });
   led(2, fy0 + '-07-10', '支出', '用品の仕入れ', '道着 3着', 19800);
   led(3, fy0 + '-07-25', '支出', '認可料の納付', '夏の審査 認可料（本部へ）', 9000);
+  // 認可の手続きの見本：佐藤さん（7級）は⑤請求まで、田中さん（8級）は①申請だけ
+  var p7 = db.promos[6], p8 = db.promos[8];
+  Object.assign(p7, { fee: '3000', stApply: addMonths(p7.date, 0), stLicense: addMonths(p7.date, 1), stBelt: addMonths(p7.date, 1), stPay: addMonths(p7.date, 1), stBill: addMonths(p7.date, 1), payLedgerId: 'L4' });
+  led(4, p7.stPay, '支出', '認可料の納付', '佐藤 健　7級 の認可料', 3000);
+  db.ledger[db.ledger.length - 1].memo = '認可の手続き（④納金）から自動';
+  Object.assign(p8, { fee: '3000', stApply: p8.date });
   db.members.push(Object.assign(mk('9', '小林 蓮', 'こばやし れん', (y - 14) + '-09-09', '4級', '090-2468-1357', '静岡県浜松市中央区○○町11'), { status: '退会', leaveDate: (y - 1) + '-03-31' }));
   store(DEMO_STORE, JSON.stringify(db));
   return db;
@@ -2236,13 +2552,57 @@ var demoApi = {
     var m = db.members.filter(function (x) { return x.id === v.memberId; })[0];
     if (!m) throw new Error('この会員は、名簿にいません。');
     var newest = db.promos.filter(function (p) { return p.memberId === m.id; }).every(function (p) { return p.date <= v.date; });
-    var rec = { id: 'P' + Date.now(), memberId: m.id, no: m.no, name: m.name, date: v.date, rank: v.rank, memo: v.memo, createdAt: demoNow() };
+    var rec = { id: 'P' + Date.now() + Math.floor(Math.random() * 1000), memberId: m.id, no: m.no, name: m.name, date: v.date, rank: v.rank, memo: v.memo, createdAt: demoNow(), fee: v.fee ? String(v.fee) : '' };
     db.promos.push(rec);
     var changed = newest && m.rank !== v.rank;
     if (changed) { m.rank = v.rank; m.updatedAt = demoNow(); }
     demoSave(db); return { promo: rec, rankChanged: changed };
   },
-  deletePromo: function (id) { var db = demoDb(); db.promos = db.promos.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  deletePromo: function (id) {
+    var db = demoDb(), p = db.promos.filter(function (x) { return x.id === id; })[0];
+    if (p && p.payLedgerId) db.ledger = db.ledger.filter(function (x) { return x.id !== p.payLedgerId; });
+    if (p && p.receiptId) db.receipts = db.receipts.filter(function (x) { return x.id !== p.receiptId; });
+    db.promos = db.promos.filter(function (x) { return x.id !== id; }); demoSave(db); return true;
+  },
+  setLicStep: function (v) {
+    var db = demoDb(), p = db.promos.filter(function (x) { return x.id === v.id; })[0];
+    if (!p) throw new Error('この合格の記録は、もうありません。');
+    var amt = Number(p.fee) || 0, now = demoNow();
+    var mm = db.members.filter(function (x) { return x.id === p.memberId; })[0] || p;
+    if (v.step === 'stPay') {
+      var l = db.ledger.filter(function (x) { return x.id === p.payLedgerId; })[0];
+      if (!v.date) { db.ledger = db.ledger.filter(function (x) { return x !== l; }); p.payLedgerId = ''; }
+      else if (l) l.date = v.date;
+      else {
+        if (!amt) throw new Error(p.name + ' さんの ' + p.rank + ' の認可料が入っていません。');
+        l = { id: 'L' + Date.now() + Math.floor(Math.random() * 1000), date: v.date, type: '支出', category: '認可料の納付', desc: mm.name + '　' + p.rank + ' の認可料', amount: amt, memo: '認可の手続き（④納金）から自動', createdAt: now, updatedAt: now };
+        db.ledger.push(l); p.payLedgerId = l.id;
+      }
+    }
+    if (v.step === 'stReceive') {
+      var r = db.receipts.filter(function (x) { return x.id === p.receiptId; })[0];
+      if (!v.date) { db.receipts = db.receipts.filter(function (x) { return x !== r; }); p.receiptId = ''; }
+      else if (r) r.date = v.date;
+      else {
+        if (!amt) throw new Error(p.name + ' さんの ' + p.rank + ' の認可料が入っていません。');
+        var m = db.members.filter(function (x) { return x.id === p.memberId; })[0] || p;
+        r = { id: 'Y' + Date.now() + Math.floor(Math.random() * 1000), memberId: p.memberId, no: m.no, name: m.name, date: v.date, kind: '認可料', month: '', item: p.rank, amount: amt, memo: '認可の手続き（⑥領収）から自動', createdAt: now };
+        db.receipts.push(r); p.receiptId = r.id;
+      }
+    }
+    p[v.step] = v.date || '';
+    demoSave(db); return p;
+  },
+  setLicFee: function (v) {
+    var db = demoDb(), p = db.promos.filter(function (x) { return x.id === v.id; })[0];
+    if (!p) throw new Error('この合格の記録は、もうありません。');
+    if (!v.fee && (p.payLedgerId || p.receiptId)) throw new Error('④納金・⑥領収のチェックが付いているので、金額を空にはできません。');
+    p.fee = v.fee ? String(v.fee) : '';
+    db.ledger.forEach(function (x) { if (x.id === p.payLedgerId) x.amount = Number(v.fee); });
+    db.receipts.forEach(function (x) { if (x.id === p.receiptId) x.amount = Number(v.fee); });
+    demoSave(db); return p;
+  },
+  saveLicenseFees: function (map) { var db = demoDb(); db.info.licenseFees = map; demoSave(db); return map; },
   updatePromo: function (v) {
     var db = demoDb();
     var p = db.promos.filter(function (x) { return x.id === v.id; })[0];
@@ -2283,7 +2643,11 @@ var demoApi = {
     });
     db.receipts = db.receipts.concat(out); demoSave(db); return out;
   },
-  deleteReceipt: function (id) { var db = demoDb(); db.receipts = db.receipts.filter(function (x) { return x.id !== id; }); demoSave(db); return true; },
+  deleteReceipt: function (id) {
+    var db = demoDb(); db.receipts = db.receipts.filter(function (x) { return x.id !== id; });
+    db.promos.forEach(function (p) { if (p.receiptId === id) { p.receiptId = ''; p.stReceive = ''; } });
+    demoSave(db); return true;
+  },
   listLedger: function () { return demoDb().ledger; },
   saveLedger: function (v) {
     var db = demoDb(), now = demoNow();
@@ -2291,7 +2655,11 @@ var demoApi = {
     var e = Object.assign({}, v, { id: 'L' + Date.now(), createdAt: now, updatedAt: now });
     db.ledger.push(e); demoSave(db); return e;
   },
-  deleteLedger: function (id) { var db = demoDb(); db.ledger = db.ledger.filter(function (x) { return x.id !== id; }); demoSave(db); return true; }
+  deleteLedger: function (id) {
+    var db = demoDb(); db.ledger = db.ledger.filter(function (x) { return x.id !== id; });
+    db.promos.forEach(function (p) { if (p.payLedgerId === id) { p.payLedgerId = ''; p.stPay = ''; } });
+    demoSave(db); return true;
+  }
 };
 
 // ===== はじめ =====
